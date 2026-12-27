@@ -11,6 +11,7 @@
 	--bg: #f4f5f7; --panel: #fff; --ink: #1c2230; --mute: #6b7385; --line: #e3e6ec; --field: #f8f9fb;
 	--accent: #3b6fd8; --accentink: #fff; --miss: #e3813b; --ok: #34b268; --warn: #d7424e; --sel: #3b6fd81f;
 }
+:root { color-scheme: light dark; }  /* native bits (number spinners, scrollbars, checkboxes) follow the theme */
 @media (prefers-color-scheme: dark) {
 	:root { --bg: #11141a; --panel: #1a1f28; --ink: #e4e7ee; --mute: #8b93a5; --line: #2a313d; --field: #141820;
 		--accent: #6b9cf0; --accentink: #0e1320; --sel: #6b9cf02a; }
@@ -56,7 +57,7 @@ input[type=text]:focus { outline: 2px solid var(--accent); outline-offset: -1px;
 #skipn { font-style: normal; color: var(--warn); }
 .scanrow { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
 .srcgrid { grid-template-columns: 2fr 1fr; }
-#browse, #dbrowse, #local, button.big { width: 128px; height: 40px; padding: 0 14px; }
+#browse, #dbrowse, button.big { width: 128px; height: 40px; padding: 0 14px; }
 button.big { font-size: 14px; font-weight: 650; }
 button.go { background: transparent; border-color: var(--ok); color: var(--ok); }
 button.go:hover:not(:disabled) { background: color-mix(in srgb, var(--ok) 12%, transparent); border-color: var(--ok); }
@@ -85,6 +86,9 @@ button:disabled { opacity: .4; cursor: default; }
 .browser { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 40; max-height: 0; opacity: 0; overflow: hidden; pointer-events: none; border: 1px solid transparent; border-radius: 10px; background: var(--bg); box-shadow: 0 12px 32px rgba(0, 0, 0, .35); transition: max-height .25s ease, opacity .2s ease, border-color .25s; }
 .browser.open { max-height: 320px; opacity: 1; pointer-events: auto; border-color: var(--line); overflow: auto; }
 .src .browser { right: calc(-50% - 14px); }
+.busyrow { display: flex; align-items: center; gap: 10px; padding: 14px 16px; }
+.spin { width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
 .browser .cur { position: sticky; top: 0; z-index: 1; background: var(--bg); padding: 8px 10px 8px 14px; display: flex; gap: 10px; align-items: center; border-bottom: 1px solid var(--line); }
 .browser .cur span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--mute); direction: rtl; text-align: left; }
 .browser .cur button { padding: 4px 12px; font-size: 12px; }
@@ -119,7 +123,19 @@ button:disabled { opacity: .4; cursor: default; }
 .modes .tabs button { padding: 8px 14px; }
 .modes .tabs button:first-child { padding-left: 0; }
 .filters { display: flex; flex-direction: column; }
-.tbrow { display: flex; align-items: center; gap: 12px; flex-basis: 100%; }
+.tbrow { display: flex; align-items: center; gap: 12px; flex-basis: 100%; flex-wrap: wrap; row-gap: 8px; }
+.tbrow .seg, .tbrow .lbl { flex: none; }
+.tbrow .ctl { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.tbrow .ctls { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px 12px; margin-left: auto; }
+.tbrow .ctl[hidden] { display: none; }
+.seg button { flex: none; white-space: nowrap; }
+#sizeval { width: 7ch; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); font: inherit; }
+#namesel { width: 18ch; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); font: inherit; font-size: 13px; }
+#groupsel, #sortsel, #extsel, #sizeunit, #yearsel { width: auto; min-width: 0; height: 32px; padding: 0 28px 0 10px; border-radius: 8px; font-size: 13px; color: var(--ink); background: var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238b93a5' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 10px center; }
+#namesel, #sizeval { height: 32px; box-sizing: border-box; }
+.cmp .cbig { display: block; width: 100%; margin: 4px 0 10px; padding: 10px; font-size: 14px; }
+.vconv { display: flex; align-items: center; gap: 10px; color: var(--mute); font-size: 14px; }
+#dval { display: flex; align-items: center; justify-content: center; line-height: 1; min-width: 4.5ch; padding: 2px 4px 0; text-align: center; border-left: 1px solid var(--line); border-right: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .tbrow #views button, .tbrow #groups button { height: 32px; }
 .modes .opts { margin-top: 18px; }
 .modes .opts.tight { margin-top: 14px; }
@@ -136,9 +152,40 @@ button:disabled { opacity: .4; cursor: default; }
 @media (max-width: 900px) { .duo { grid-template-columns: 1fr; } }
 .toolbar { position: sticky; top: 0; z-index: 4; background: var(--bg); padding: 0 0 var(--sep); margin-bottom: 0; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; border-bottom: 1px solid var(--line); }
 .lbl { font-size: 12px; color: var(--mute); }
-#status { color: var(--mute); font-size: 13px; font-variant-numeric: tabular-nums; }
+#status { color: var(--mute); font-size: 13px; font-variant-numeric: tabular-nums; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; }
+#status .stlead { font-size: 12px; }
+#status .stat { display: inline-flex; align-items: baseline; gap: 6px; cursor: pointer; white-space: nowrap; }
+#status .stat b { font-size: 16px; font-weight: 600; color: var(--ink); }
+#status .stat:hover span { color: var(--ink); }
+#status .stat i { width: 9px; height: 9px; border-radius: 50%; align-self: center; background: var(--mute); }
+#status .stat.missing i { background: var(--miss); }
+#status .stat.sha1 i { background: var(--ok); }
+#status .stat.loose i { background: transparent; border: 1.5px dashed var(--ok); width: 8px; height: 8px; }
+#status .stat.name i { background: var(--accent); }
+#status .stnote { font-size: 12px; }
 #scanbar { display: none; align-items: center; gap: 12px; margin-top: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
-#scanbar.on { display: flex; }
+#scanbar.on { display: flex; flex-wrap: wrap; row-gap: 3px; }
+#scanbar.wait .bar, #scanbar.wait #stop { display: none; }
+#scanbar.wait #phase { max-width: none; white-space: normal; }
+#scancur { flex-basis: 100%; display: flex; gap: 12px; min-width: 0; font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--mute); }
+#scancur:empty, #scancur.off { display: none; }
+#curpath { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; direction: rtl; text-align: left; }
+#quickl { white-space: nowrap; font-size: 13px; margin-right: 12px; align-self: center; }
+#quickl[hidden] { display: none; }
+#gdepth[hidden], #gdepthl[hidden] { display: none; }
+#gdepthl { white-space: nowrap; }
+.noup { display: none; font-size: 13px; color: var(--mute); padding: 4px 0; }
+body.noupload .noup { display: block; }
+body.noupload .upopt { display: none; }
+#tree.busy { opacity: .5; pointer-events: none; }
+#sptip { position: absolute; bottom: 100%; margin-bottom: 4px; transform: translateX(-50%); pointer-events: none; display: none; white-space: nowrap;
+	font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 3px 7px; box-shadow: 0 2px 8px #0003; z-index: 5; }
+#sptip.on { display: block; }
+#speed { position: relative; flex: 1; min-width: 0; display: none; align-items: stretch; gap: 18px; margin-right: 10px; height: 40px; }
+#speed.on { display: flex; }
+#speed canvas { flex: 1 1 0; width: 0; min-width: 60px; height: 40px; display: block; cursor: crosshair; }
+#speed .spd { min-width: 17ch; display: flex; flex-direction: column; justify-content: space-between; padding: 1px 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1; color: var(--mute); white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+#speed .spd b { display: block; font-size: 15px; line-height: 1; color: var(--ink); font-weight: 600; }
 #phase { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 50%; }
 #scanbar .pct { font-size: 13px; color: var(--mute); font-variant-numeric: tabular-nums; white-space: nowrap; }
 #scanbar button { padding: 5px 14px; }
@@ -180,16 +227,12 @@ table.lv td.fd { color: var(--mute); user-select: text; direction: rtl; text-ali
 .tile.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .tile .img { aspect-ratio: 4/3; background: var(--field); display: flex; align-items: center; justify-content: center; position: relative; }
 .tile img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.tile .check { position: absolute; top: 8px; left: 8px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; background: #0005; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 13px; }
+.tile { cursor: zoom-in; }
+.tile .check::before { content: ""; position: absolute; inset: -10px; }  /* bigger target than the circle */
+.tile .check:hover { border-color: var(--accent); background: #0008; }
+.tile .check { cursor: pointer; position: absolute; top: 8px; left: 8px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; background: #0005; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 13px; }
 .tile.sel .check { background: var(--accent); border-color: var(--accent); }
-.tile .open { position: absolute; top: 8px; right: 8px; background: #000a; color: #fff; border-radius: 6px; width: 26px; height: 24px; display: flex; align-items: center; justify-content: center; text-decoration: none; opacity: 0; transition: opacity .15s; }
-.tile:hover .open { opacity: 1; }
-.tile .open svg { width: 13px; height: 13px; }
-body.v-l .tile .open { width: 38px; height: 34px; border-radius: 8px; top: 10px; right: 10px; }
-body.v-l .tile .open svg { width: 20px; height: 20px; }
 body.v-l .tile .check { width: 28px; height: 28px; font-size: 16px; top: 10px; left: 10px; }
-body.v-s .tile .open { width: 22px; height: 20px; top: 6px; right: 6px; }
-body.v-s .tile .open svg { width: 11px; height: 11px; }
 .tile .meta { padding: 10px 12px 12px; font-size: 12px; display: grid; gap: 2px; }
 .tile .namerow { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .tile .name { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; user-select: text; cursor: text; flex: 1; min-width: 0; }
@@ -263,6 +306,18 @@ body.viewing .actionbar { bottom: var(--vh, 45vh); }
 #vinfo .full { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); color: var(--mute); font-size: 12px; user-select: text; word-break: break-all; }
 @media (max-width: 760px) { #vinfo { display: none; } }
 #vbody img, #vbody video { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+#vbody .ab { display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: auto minmax(0, 1fr); align-content: start; column-gap: 16px; row-gap: 3px; width: 100%; height: 100%; padding: 10px 16px 14px; box-sizing: border-box; font-size: 13px; overflow: auto; }
+#vbody .ab figure { margin: 0 0 8px; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
+#vbody .ab img, #vbody .ab video { max-width: 100%; max-height: 100%; object-fit: contain; }
+#vbody .ab .hd { font-weight: 600; padding-bottom: 6px; }
+#vbody .ab .a { text-align: right; justify-self: end; }
+#vbody .ab .b { text-align: left; justify-self: start; }
+#vbody .ab .k { color: var(--mute); text-align: center; white-space: nowrap; }
+#vbody .ab .v { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+#vbody .ab .v.diff { color: var(--warn); }
+#vbody .ab .abnav { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; font-weight: 400; color: var(--mute); }
+#vbody .ab .abnav button { padding: 1px 9px; font-size: 15px; line-height: 1.2; }
+#vcmp.on { border-color: var(--accent); color: var(--accent); }
 #vbody.actual { justify-content: flex-start; align-items: flex-start; }
 #vbody.actual img { max-width: none; max-height: none; }
 .tile.jdone, table.lv tr.jdone td { opacity: .45; }
@@ -272,6 +327,17 @@ body.viewing .actionbar { bottom: var(--vh, 45vh); }
 .tile.viewing { outline: 2px dashed var(--mute); outline-offset: 2px; }
 .m-ingest, .m-copy, .m-move, .m-recycle { display: none; }
 body.ingest .m-ingest, body.copy .m-copy, body.move .m-move, body.recycle .m-recycle { display: inline-flex; }
+.onlylocal { display: none !important; }
+#binbar { display: none; align-items: center; gap: 10px; margin-top: 10px; padding: 8px 12px; border: 1px dashed var(--line); border-radius: 10px; font-size: 13px; color: var(--mute); }
+#binbar.on { display: flex; }
+#binbar .hi { width: 18px; height: 18px; }
+#binbar #binsum { flex: 1; }
+#binbar #binsum b { color: var(--ink); }
+#binbar button { padding: 5px 12px; }
+#binbar #binshow.on { background: var(--ink); color: var(--panel); }
+.tile.binned .img img { opacity: .45; }
+body.local .onlylocal { display: inline-flex !important; }
+body.local .onlylocal[hidden] { display: none !important; }
 body.local #upgrade, body.local #del, body.local .m-copy, body.local .m-move, body.local .m-recycle, body.local .nolocal { display: none; }
 .tag.loose { background: transparent; border: 1px dashed currentColor; }
 @media (max-width: 760px) {
@@ -301,30 +367,30 @@ body.local #upgrade, body.local #del, body.local .m-copy, body.local .m-move, bo
 		<div class="two srcgrid">
 			<div class="field"><span>Folder:</span>
 				<div class="pick"><div class="inline"><input type="text" id="root" placeholder="/volume1/..."><button id="browse">Browse</button></div><div id="browser" class="browser"></div></div>
-				<div class="scanrow"><button id="local" title="Scan a folder on this computer instead of the NAS
-Shows what's missing from immich and uploads it - nothing else touches the local files">Local folder</button><button class="go big" id="scan">Scan</button></div>
+				<div class="scanrow"><label class="tog" id="quickl" title="Match on filename + file size only - nothing is read, so it takes seconds, not hours&#10;Not byte-exact: matches get a dashed In immich tag and are never recycled. Dates are ignored (copies change them)"><input type="checkbox" id="quick"> Quick check</label><div id="speed" title="Transfer speed over the whole run - hover for a moment's speed"><canvas></canvas><div id="sptip"></div><div class="spd"><b id="spnow"></b><span id="spavg"></span></div></div><button class="go big" id="scan">Scan</button></div>
 				<input type="file" id="lpick" webkitdirectory multiple hidden>
 			</div>
 			<div class="field"><span>Skip folder(s): <em id="skipn"></em></span>
 				<div id="tree" class="tree off"><div class="treemsg">Choose a source folder first</div></div>
 			</div>
 		</div>
-		<div id="scanbar"><span id="phase"></span><span class="pct" id="pct"></span><span class="bar"><i id="prog"></i></span><button class="danger" id="stop">Stop</button></div>
+		<div id="scanbar"><span id="phase"></span><span class="pct" id="pct"></span><span class="bar"><i id="prog"></i></span><button class="danger" id="stop">Stop</button><div id="scancur" class="off"><span id="curpath"></span></div></div>
 	</section>
 	<div class="duo">
 	<section class="card filters">
 		<div class="chead"><svg class="hi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10.065 12.493-6.18 1.318a.934.934 0 0 1-1.108-.702l-.537-2.15a1.07 1.07 0 0 1 .691-1.265l13.504-4.44" /> <path d="m13.56 11.747 4.332-.924" /> <path d="m16 21-3.105-6.21" /> <path d="M16.485 5.94a2 2 0 0 1 1.455-2.425l1.09-.272a1 1 0 0 1 1.212.727l1.515 6.06a1 1 0 0 1-.727 1.213l-1.09.272a2 2 0 0 1-2.425-1.455z" /> <path d="m6.158 8.633 1.114 4.456" /> <path d="m8 21 3.105-6.21" /> <circle cx="12" cy="13" r="2" /></svg>Show</div>
-		<div class="frow"><span class="lbl">Status:</span><span class="seg" id="filter"><button data-f="missing" class="on">Not in immich</button><button data-f="name">Filename match</button><button data-f="matched">In immich</button><button data-f="all">All</button></span></div>
+		<div class="frow"><span class="lbl">Status:</span><span class="seg" id="filter"><button data-f="missing" class="on" id="fmiss">Not found</button><button data-f="name">Filename match</button><button data-f="matched">In immich</button><button data-f="all">All</button></span></div>
 		<div class="frow"><span class="lbl">Select:</span><span class="seg"><button id="selall">All</button><button id="selnone">None</button><button id="seldmg" title="Select only the damaged files currently shown">Damaged</button></span></div>
 	</section>
 	<section class="card modes">
 		<div class="tabs" id="modes"><button data-m="ingest" class="on"><svg class="hi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16H4a2 2 0 1 1 0-4h16a2 2 0 1 1 0 4h-4.25" /> <path d="M5 12a2 2 0 0 1-2-2 9 7 0 0 1 18 0 2 2 0 0 1-2 2" /> <path d="M5 16a2 2 0 0 0-2 2 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 2 2 0 0 0-2-2q0 0 0 0" /> <path d="m6.67 12 6.13 4.6a2 2 0 0 0 2.8-.4l3.15-4.2" /></svg>Ingest to immich</button><button data-m="copy"><svg class="hi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h4c1.1 0 2 .9 2 2" /> <path d="M10 16c-1.1 0-2-.9-2-2v-4c0-1.1.9-2 2-2h4c1.1 0 2 .9 2 2" /> <rect width="8" height="8" x="14" y="14" rx="2" /></svg>Copy</button><button data-m="move"><svg class="hi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" /> <path d="M15 18H9" /> <path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14" /> <circle cx="17" cy="18" r="2" /> <circle cx="7" cy="18" r="2" /></svg>Move</button><button data-m="recycle"><svg class="hi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.785 1.785 0 0 1-.004-1.784L7.196 9.5" /> <path d="M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.784 1.784 0 0 0 0-1.775l-1.226-2.12" /> <path d="m14 16-3 3 3 3" /> <path d="M8.293 13.596 7.196 9.5 3.1 10.598" /> <path d="m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.784 1.784 0 0 1 1.546.888l3.943 6.843" /> <path d="m13.378 9.633 4.096 1.098 1.097-4.096" /></svg>Recycle</button></div>
 		<div class="pane on" id="pane-ingest">
-			<div class="field"><span>Tag for new uploads:</span>
+			<div class="noup">This immich account is read-only (external library) - nothing can be uploaded to it. Copy, Move and Recycle still work.</div>
+			<div class="field upopt"><span>Tag for new uploads:</span>
 				<div class="prefixed"><span class="pre" title="Fixed - the date is added automatically"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4 7V5a4 4 0 1 1 8 0v2h.5A1.5 1.5 0 0 1 14 8.5v5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 13.5v-5A1.5 1.5 0 0 1 3.5 7zm1.5 0h5V5a2.5 2.5 0 0 0-5 0z"/></svg><span id="tagpre"></span></span><input type="text" id="desc"></div>
 			</div>
-			<div class="opts nolocal"><label class="tog" title="Upgraded files are moved to the share's recycle bin"><input type="checkbox" id="delafter"> Delete source files once they're in immich</label></div>
-			<div class="opts tight"><label class="tog" title="Upgraded photos are applied in-place, retaining albums, tags, favourites and description"><input type="checkbox" id="albums"> Create albums from folders</label></div>
+			<div class="opts nolocal upopt"><label class="tog" title="Upgraded files are moved to the share's recycle bin"><input type="checkbox" id="delafter"> Delete source files once they're in immich</label></div>
+			<div class="opts tight upopt"><label class="tog" title="Upgraded photos are applied in-place, retaining albums, tags, favourites and description"><input type="checkbox" id="albums"> Create albums from folders</label></div>
 		</div>
 		<div class="pane" id="pane-copy">
 			<div class="field"><span>Destination:</span><div class="pick"><div class="inline"><input type="text" id="dest" placeholder="/volume1/..."><button id="dbrowse">Browse</button></div><div id="dbrowser" class="browser"></div></div></div>
@@ -336,8 +402,9 @@ Shows what's missing from immich and uploads it - nothing else touches the local
 	</section>
 	</div>
 	<div class="toolbar">
-		<div class="tbrow"><span id="status"></span><span class="sp"></span><span class="lbl">Group:</span><span class="seg" id="groups"><button data-g="" title="No grouping">None</button><button data-g="folder" title="Group by folder">Folder</button><button data-g="day" title="Group by capture date">Date</button><button data-g="camera" title="Group by camera">Camera</button></span><span class="lbl">View:</span><span class="seg" id="views"><button data-v="s" title="Small thumbnails"><svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="4" height="4" rx=".8"/><rect x="6" y="1" width="4" height="4" rx=".8"/><rect x="11" y="1" width="4" height="4" rx=".8"/><rect x="1" y="6" width="4" height="4" rx=".8"/><rect x="6" y="6" width="4" height="4" rx=".8"/><rect x="11" y="6" width="4" height="4" rx=".8"/><rect x="1" y="11" width="4" height="4" rx=".8"/><rect x="6" y="11" width="4" height="4" rx=".8"/><rect x="11" y="11" width="4" height="4" rx=".8"/></svg></button><button data-v="m" title="Medium thumbnails"><svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="6.3" height="6.3" rx="1"/><rect x="8.7" y="1" width="6.3" height="6.3" rx="1"/><rect x="1" y="8.7" width="6.3" height="6.3" rx="1"/><rect x="8.7" y="8.7" width="6.3" height="6.3" rx="1"/></svg></button><button data-v="l" title="Large thumbnails"><svg viewBox="0 0 16 16" fill="currentColor"><rect x="1.5" y="1.5" width="13" height="13" rx="1.6"/></svg></button><button data-v="list" title="List with details"><svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="2" width="3" height="3" rx=".6"/><rect x="5.5" y="2.8" width="9.5" height="1.4" rx=".7"/><rect x="1" y="6.5" width="3" height="3" rx=".6"/><rect x="5.5" y="7.3" width="9.5" height="1.4" rx=".7"/><rect x="1" y="11" width="3" height="3" rx=".6"/><rect x="5.5" y="11.8" width="9.5" height="1.4" rx=".7"/></svg></button></span></div>
+		<div class="tbrow"><span id="status"></span><span class="sp"></span><span class="ctls"><span class="ctl"><span class="lbl">Group:</span><select id="groupsel" class="pill"><option value="">None</option><option value="folder">Folder</option><option value="day">Date</option><option value="camera">Camera</option><option value="size">Size</option><option value="ext">Type</option><option value="name">Filename</option></select></span><span class="ctl" id="sizew" hidden><span class="lbl">Size:</span><span class="seg"><button id="sizedir" title="Show files smaller or larger than this">&lt;</button></span><input type="number" id="sizeval" min="0" step="any"><select id="sizeunit" class="pill"><option>KB</option><option>MB</option></select></span><span class="ctl" id="extw" hidden><select id="extsel" class="pill" title="Pick a type to show only those files"></select></span><span class="ctl" id="namew" hidden><input type="search" id="namesel" placeholder="Filename contains..." title="Shows files whose name contains this text (any case)"></span><span class="ctl" id="yearw" hidden><span class="lbl">Year:</span><select id="yearsel" class="pill" title="Pick a year to see it by month"></select></span><span class="ctl" id="gdepthw"><span class="lbl" id="gdepthl" title="How many folder levels make a group - deeper folders join their parent's group">Depth:</span><span class="seg" id="gdepth" title="How many folder levels make a group - deeper folders join their parent's group"><button data-s="-1" title="Fewer levels">&minus;</button><span id="dval"></span><button data-s="1" title="More levels">+</button></span></span><span class="ctl"><span class="lbl">Sort:</span><select id="sortsel" class="pill"><option value="">None</option><option value="name">Name</option><option value="kind">Kind</option><option value="taken">Date Taken</option><option value="mtime">Date Modified</option><option value="size">Size</option><option value="folder">Folder</option><option value="status">Status</option><option value="camera">Camera</option><option value="source">Source</option></select><span class="seg"><button id="sortdir" title="Ascending - click for descending">&#x25B4;</button></span></span><span class="ctl"><span class="lbl">View:</span><span class="seg" id="views"><button data-v="s" title="Small thumbnails"><svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="4" height="4" rx=".8"/><rect x="6" y="1" width="4" height="4" rx=".8"/><rect x="11" y="1" width="4" height="4" rx=".8"/><rect x="1" y="6" width="4" height="4" rx=".8"/><rect x="6" y="6" width="4" height="4" rx=".8"/><rect x="11" y="6" width="4" height="4" rx=".8"/><rect x="1" y="11" width="4" height="4" rx=".8"/><rect x="6" y="11" width="4" height="4" rx=".8"/><rect x="11" y="11" width="4" height="4" rx=".8"/></svg></button><button data-v="m" title="Medium thumbnails"><svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="1" width="6.3" height="6.3" rx="1"/><rect x="8.7" y="1" width="6.3" height="6.3" rx="1"/><rect x="1" y="8.7" width="6.3" height="6.3" rx="1"/><rect x="8.7" y="8.7" width="6.3" height="6.3" rx="1"/></svg></button><button data-v="l" title="Large thumbnails"><svg viewBox="0 0 16 16" fill="currentColor"><rect x="1.5" y="1.5" width="13" height="13" rx="1.6"/></svg></button><button data-v="list" title="List with details"><svg viewBox="0 0 16 16" fill="currentColor"><rect x="1" y="2" width="3" height="3" rx=".6"/><rect x="5.5" y="2.8" width="9.5" height="1.4" rx=".7"/><rect x="1" y="6.5" width="3" height="3" rx=".6"/><rect x="5.5" y="7.3" width="9.5" height="1.4" rx=".7"/><rect x="1" y="11" width="3" height="3" rx=".6"/><rect x="5.5" y="11.8" width="9.5" height="1.4" rx=".7"/></svg></button></span></span></span></div>
 		<div id="devices"></div>
+		<div id="binbar"><svg class="hi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg><span id="binsum"></span><button id="binshow">Show Bin</button><button id="binempty" class="danger" title="Downloads one script that moves everything in the Bin to the Mac's Bin - nothing is touched until you run it">Empty Bin...</button><button id="binclear" title="Take everything out of the Bin - no files are touched">Restore all</button></div>
 	</div>
 	<pre id="log"></pre>
 	<div class="grid" id="grid"></div>
@@ -348,6 +415,7 @@ Shows what's missing from immich and uploads it - nothing else touches the local
 	<div id="vhead">
 		<span id="vname"></span><span id="vpath"></span>
 		<button id="vprev" title="Previous (&larr;)">&larr;</button><button id="vnext" title="Next (&rarr;)">&rarr;</button>
+		<button id="vcmp" class="primary" hidden></button>
 		<button id="vsel" title="Select / deselect (Space)">Select</button>
 		<button id="vfit" title="Fit / actual size">Actual size</button>
 		<button id="vclose" title="Close (Esc)">&times;</button>
@@ -360,9 +428,12 @@ Shows what's missing from immich and uploads it - nothing else touches the local
 	<button class="m-copy primary" id="copy">Copy</button>
 	<button class="m-move primary" id="move">Move</button>
 	<button class="m-ingest primary" id="upload">Upload to immich</button>
+	<button class="primary" id="compare" title="Fetch immich's thumbnails and check whether these filename matches are the same picture">Compare</button>
 	<button class="m-ingest" id="upgrade">Upgrade</button>
 	<button class="m-recycle danger" id="recycle">Recycle</button>
 	<button class="danger" id="del">Delete</button>
+	<button class="onlylocal danger" id="binlocal" title="Put the selected files in PhotoCopy's Bin - nothing on this computer changes until you empty it">Bin</button>
+	<button class="onlylocal" id="binout" title="Take the selected files out of the Bin">Restore</button>
 </div></div></div>
 <div id="modal" role="dialog" aria-modal="true"><div class="mbox"><div class="mmsg"></div><div class="mbtn"><button id="mno">Cancel</button><button id="mok" class="danger">OK</button></div></div></div>
 <script>
@@ -377,7 +448,7 @@ try { groupBy = localStorage.getItem("tim_group") || ""; } catch (e) {}
 const NONE = "__none__";
 const APPS = new Set(["Screenshot", "WhatsApp", "Facebook", "Instagram", "Snapchat", "Twitter / X", "Telegram", "Bixby Vision", "Download"]);
 for (const id of ["root", "dest"]) {
-	$("#" + id).value = store.get("tim_" + id);
+	$("#" + id).value = store.get("tim_" + id) === "/" ? "" : store.get("tim_" + id);  // "/" was saved by older versions
 	$("#" + id).addEventListener("change", e => store.set("tim_" + id, e.target.value));
 }
 const fmt = n => n > 1e9 ? (n / 1e9).toFixed(1) + " GB" : n > 1e6 ? (n / 1e6).toFixed(1) + " MB" : Math.round(n / 1e3) + " KB";
@@ -399,7 +470,7 @@ function setMode(m) {
 document.querySelectorAll("#modes button").forEach(b => b.onclick = () => setMode(b.dataset.m));
 
 // ---- tag preview ----
-const LOCALP = "local:";
+const LOCALP = "This computer: ";
 const isLocal = () => $("#root").value.trim().startsWith(LOCALP);
 const folderName = () => ($("#root").value.trim().replace(LOCALP, "").replace(/\/+$/, "").split("/").pop() || "");
 function stamp() {
@@ -421,7 +492,15 @@ function live() {
 	return items.filter(i => !pre.some(p => i.rel.startsWith(p)));
 }
 function shown() {
+	binLoad();
 	let list = live();
+	if (binView) return list.filter(inBin);
+	list = list.filter(i => !inBin(i));
+	// only the active Group's filter applies - the others keep their values for when you switch back
+	if (groupBy === "day" && yearSel) list = list.filter(i => dayOf(i).startsWith(yearSel));
+	if (groupBy === "size") list = list.filter(sizeOk);
+	if (groupBy === "ext" && extSel) list = list.filter(i => extOf(i.name) === extSel);
+	if (groupBy === "name" && nameSel) list = list.filter(i => i.name.toLowerCase().includes(nameSel.toLowerCase()));
 	if (filter === "matched") list = list.filter(i => i.status === "sha1");
 	else if (filter === "missing") list = list.filter(i => i.status === "missing");
 	else if (filter === "name") list = list.filter(i => i.status === "name");
@@ -439,10 +518,12 @@ function devices() {
 	for (const i of base) c.set(i.source || NONE, (c.get(i.source || NONE) || 0) + 1);
 	for (const d of [...devSel]) if (!c.has(d)) c.set(d, 0);
 	const list = [...c.entries()].sort((a, b) => (a[0] === NONE) - (b[0] === NONE) || b[1] - a[1]);
-	if (!items.length) { $("#devices").innerHTML = ""; return; }
+	// only worth showing when it can tell files apart: a camera or app was recognised (or one is still selected)
+	const known = list.filter(([k]) => k !== NONE), cams = known.some(([k]) => !APPS.has(k));
+	if (!items.length || (!known.length && !devSel.size)) { $("#devices").innerHTML = ""; return; }
 	$("#devices").innerHTML = `<span class="lbl">Source:</span>` + list.map(([k, n]) =>
 		`<button class="chip${devSel.has(k) ? " on" : ""}${k === NONE ? " none" : ""}${APPS.has(k) ? " app" : ""}" data-d="${esc(k)}">${k === NONE ? "Unknown" : esc(k)}<b>${n.toLocaleString()}</b></button>`).join("") +
-		`<button class="chip" data-cams="1">Cameras only</button>` +
+		(cams ? `<button class="chip" data-cams="1" title="Hide screenshots, messaging apps, downloads and files with no camera">Cameras only</button>` : "") +
 		(devSel.size ? `<button class="chip" data-clear="1">Clear</button>` : "");
 	$("#devices").querySelectorAll(".chip").forEach(b => b.onclick = () => {
 		if (b.dataset.clear) devSel.clear();
@@ -456,18 +537,48 @@ function counts() {
 	const m = L.filter(i => i.status === "missing").length;
 	const k = L.filter(i => i.status === "sha1").length;
 	const nm = L.filter(i => i.status === "name").length;
+	const ls = L.filter(i => i.loose).length;
 	const u = L.length - m - k - nm;
 	const hid = items.length - L.length;
 	const dm = L.filter(i => i.damaged).length;
-	return `${L.length.toLocaleString()} files - ${m.toLocaleString()} not in immich, ${nm.toLocaleString()} filename match, ${k.toLocaleString()} in immich` + (u ? `, ${u} unreadable` : "") + (dm ? `, ${dm} damaged` : "") + (hid ? ` (${hid.toLocaleString()} in skipped folders)` : "");
+	return (quickRun ? "Quick check - " : "") + `${L.length.toLocaleString()} files - ${m.toLocaleString()} not found, ${nm.toLocaleString()} filename match, ${(k - ls).toLocaleString()} in immich` + (ls ? `, ${ls.toLocaleString()} name + size match` : "") + (u ? `, ${u} unreadable` : "") + (dm ? `, ${dm} damaged` : "") + (hid ? ` (${hid.toLocaleString()} in skipped folders)` : "");
 }
-let viewMode = store.get("tim_view") || "m", sortKey = "", sortDir = 1;
+// the counts, big and clickable (each one switches the Status filter)
+function statusStats() {
+	const L = live(), n = f => L.filter(f).length;
+	const m = n(i => i.status === "missing"), nm = n(i => i.status === "name"), ls = n(i => i.loose), k = n(i => i.status === "sha1") - ls;
+	const u = L.length - m - nm - k - ls, dm = n(i => i.damaged), hid = items.length - L.length;
+	const st = (v, label, cls, f, tip) => `<span class="stat ${cls}" data-f="${f}" title="${esc(tip)}"><i></i><b>${v.toLocaleString()}</b><span>${label}</span></span>`;
+	const lead = scanning && !jobbing ? "Scanning - so far" + (quickRun ? " (quick check)" : "") : quickRun ? "Quick check" : "";
+	$("#status").innerHTML = (lead ? `<span class="stlead">${lead}</span>` : "") +
+		st(L.length, "files", "all", "all", "Show everything") +
+		st(m, "not found", "missing", "missing", STATUS_TIP.missing) +
+		st(nm, "filename match", "name", "name", STATUS_TIP.name) +
+		st(k, "in immich", "sha1", "matched", "Exact copies already in immich") +
+		(ls ? st(ls, "name + size", "sha1 loose", "matched", LOOSE) : "") +
+		((u || dm || hid) ? `<span class="stnote">${[u ? `${u} unreadable` : "", dm ? `${dm} damaged` : "", hid ? `${hid.toLocaleString()} in skipped folders` : ""].filter(Boolean).join(", ")}</span>` : "");
+	$("#status").querySelectorAll(".stat").forEach(e => e.onclick = () => { const b = $(`#filter button[data-f="${e.dataset.f}"]`); if (b && !b.disabled) b.click(); });
+}
+let viewMode = store.get("tim_view") || "m", sortKey = store.get("tim_sort") || "", sortDir = +(store.get("tim_sdir2") || 1);
 const SORTS = {name: i => i.name.toLowerCase(), folder: i => i.rel.toLowerCase(), source: i => (i.source || "~").toLowerCase(),
-	camera: i => (i.camera || "~").toLowerCase(), size: i => i.size, mtime: i => i.mtime, status: i => i.status};
+	camera: i => (i.camera || "~").toLowerCase(), size: i => i.size, mtime: i => i.mtime, status: i => i.status,
+	taken: i => (i.meta && i.meta.dt) || (typeof dayOf === "function" ? dayOf(i) : "") || "~", kind: i => extOf(i.name)};
+// Finder's first click: names and kinds A-Z, dates and sizes newest / largest first
+const SORT_FIRST = {mtime: -1, taken: -1, size: -1};
+// one sort for every view - the dropdown and the list's column headers set the same thing; groups keep it inside each group
+function setSort(k, dir) {
+	sortKey = k; sortDir = dir; store.set("tim_sort", k); store.set("tim_sdir2", String(dir));
+	$("#sortsel").value = k;
+	$("#sortdir").innerHTML = dir > 0 ? "&#x25B4;" : "&#x25BE;";
+	$("#sortdir").title = dir > 0 ? "Ascending - click for descending" : "Descending - click for ascending";
+	$("#sortdir").disabled = !k;
+	render();
+}
 function sorted(list) {
 	if (!sortKey) return list;
 	const f = SORTS[sortKey];
-	return [...list].sort((a, b) => { const x = f(a), y = f(b); return (x < y ? -1 : x > y ? 1 : 0) * sortDir; });
+	const nat = (x, y) => typeof x === "string" ? x.localeCompare(y, "en", {numeric: true}) : x < y ? -1 : x > y ? 1 : 0;  // IMG_2 before IMG_10, as Finder does
+	return [...list].sort((a, b) => (nat(f(a), f(b)) || nat(a.name.toLowerCase(), b.name.toLowerCase())) * sortDir);
 }
 function setView(v) {
 	viewMode = v; store.set("tim_view", v);
@@ -477,13 +588,83 @@ function setView(v) {
 	if (items.length) render();
 }
 document.querySelectorAll("#views button").forEach(b => b.onclick = () => setView(b.dataset.v));
+// Size: a threshold splits the results in two, the side the arrow points to first
+let sizeDir = "<", sizeVal = 80, sizeUnit = "KB", yearSel = "", extSel = "", nameSel = "";
+try { sizeDir = localStorage.getItem("tim_sdir") || "<"; sizeVal = +(localStorage.getItem("tim_sval") || 80); sizeUnit = localStorage.getItem("tim_sunit") || "KB"; } catch (e) {}
+const sizeLimit = () => sizeVal * (sizeUnit === "MB" ? 1e6 : 1e3);
+const sizeLabel = () => `${sizeDir === "<" ? "Under" : "Over"} ${sizeVal} ${sizeUnit}`;
+const sizeOk = i => sizeDir === "<" ? i.size < sizeLimit() : i.size > sizeLimit();
+// Date: capture date, else the file's modified date; all years by year, or one year by month
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const dayOf = i => i.day || (i.mtime ? new Date(i.mtime * 1000).toISOString().slice(0, 10) : "");
+// folder groups go only gdepth levels deep (0 = every folder): deeper subfolders join their parent's group
+let gdepth = 0;
+try { gdepth = +(localStorage.getItem("tim_gdepth") || 0); } catch (e) {}
 function setGroup(g) {
 	groupBy = g;
 	try { localStorage.setItem("tim_group", g); } catch (e) {}
-	document.querySelectorAll("#groups button").forEach(b => b.classList.toggle("on", b.dataset.g === g));
+	$("#groupsel").value = g;
+	$("#gdepthw").hidden = g !== "folder";
+	$("#extw").hidden = g !== "ext";
+	$("#namew").hidden = g !== "name";
+	if (g === "ext") extsShow();
+	$("#sizew").hidden = g !== "size";
+	$("#yearw").hidden = g !== "day";
+	if (g === "day") yearsShow();
 	if (items.length) render();
 }
-document.querySelectorAll("#groups button").forEach(b => b.onclick = () => setGroup(b.dataset.g));
+// the deepest folder level in the results; depth runs 1..that, and anything from there on is All (0)
+const maxDepth = () => items.reduce((m, i) => Math.max(m, i.rel.split("/").length - 1), 1);
+function depthShow() {
+	const mx = maxDepth(), d = gdepth && gdepth < mx ? gdepth : 0;
+	$("#dval").textContent = d || "Max";
+	$("#dval").title = d ? `Groups go ${d} folder level${d === 1 ? "" : "s"} deep` : `Every folder is its own group (${mx} level${mx === 1 ? "" : "s"} deep)`;
+	$('#gdepth button[data-s="-1"]').disabled = d === 1;
+	$('#gdepth button[data-s="1"]').disabled = !d;
+}
+function extsShow() {
+	const n = new Map();
+	items.forEach(i => { const e = extOf(i.name); n.set(e, (n.get(e) || 0) + 1); });
+	const es = [...n.keys()].sort(), el = $("#extsel"), sig = es.map(e => e + n.get(e)).join(",");
+	if (el.dataset.sig !== sig) {
+		el.dataset.sig = sig;
+		el.innerHTML = `<option value="">All types</option>` + es.map(e => `<option value="${esc(e)}">${esc(e.toUpperCase() || "(none)")} (${n.get(e).toLocaleString()})</option>`).join("");
+	}
+	if (extSel && !n.has(extSel)) extSel = "";
+	el.value = extSel;
+}
+$("#extsel").onchange = e => { extSel = e.target.value; prune(); render(); };
+$("#namesel").oninput = e => { nameSel = e.target.value.trim(); prune(); renderSoon(); };
+function yearsShow() {
+	const ys = [...new Set(items.map(i => dayOf(i).slice(0, 4)).filter(Boolean))].sort().reverse(), el = $("#yearsel");
+	const sig = ys.join(",");
+	if (el.dataset.sig !== sig) {
+		el.dataset.sig = sig;
+		el.innerHTML = `<option value="">All years</option>` + ys.map(y => `<option>${y}</option>`).join("");
+	}
+	if (yearSel && !ys.includes(yearSel)) yearSel = "";
+	el.value = yearSel;
+}
+$("#yearsel").onchange = e => { yearSel = e.target.value; prune(); render(); };
+$("#sizedir").textContent = sizeDir; $("#sizeval").value = sizeVal; $("#sizeunit").value = sizeUnit;
+const sizeSave = () => { try { localStorage.setItem("tim_sdir", sizeDir); localStorage.setItem("tim_sval", String(sizeVal)); localStorage.setItem("tim_sunit", sizeUnit); } catch (e) {} };
+$("#sizedir").onclick = () => { sizeDir = sizeDir === "<" ? ">" : "<"; $("#sizedir").textContent = sizeDir; sizeSave(); render(); };
+$("#sizeval").oninput = e => { const v = +e.target.value; if (v >= 0) { sizeVal = v; sizeSave(); renderSoon(); } };
+$("#sizeunit").onchange = e => { sizeUnit = e.target.value; sizeSave(); render(); };
+function setDepth(d) {
+	gdepth = d;
+	try { localStorage.setItem("tim_gdepth", String(d)); } catch (e) {}
+	depthShow();
+	if (items.length) render();
+}
+document.querySelectorAll("#gdepth button").forEach(b => b.onclick = () => {
+	const mx = maxDepth(), cur = gdepth && gdepth < mx ? gdepth : mx, nxt = cur + +b.dataset.s;
+	setDepth(nxt >= mx ? 0 : Math.max(1, nxt));
+});
+setDepth(gdepth);
+$("#groupsel").onchange = e => setGroup(e.target.value);
+$("#sortsel").onchange = e => setSort(e.target.value, SORT_FIRST[e.target.value] || 1);
+$("#sortdir").onclick = () => setSort(sortKey, -sortDir);
 function selToggle(path, el) {
 	sel.has(path) ? sel.delete(path) : sel.add(path);
 	el.classList.toggle("sel");
@@ -504,24 +685,33 @@ function vtag(it) {
 	else if (approved.has(it.path) && it.verdict === "unsure") h += `<span class="tag appr">Approved</span>`;
 	return h;
 }
-const GROUPS = {folder: i => i.rel.includes("/") ? i.rel.slice(0, i.rel.lastIndexOf("/")) : "(top level)", day: i => i.day || "No capture date", camera: i => i.camera || "Unknown camera"};
+const GROUPS = {folder: i => { if (!i.rel.includes("/")) return "(top level)"; const d = i.rel.slice(0, i.rel.lastIndexOf("/")).split("/"); return (gdepth ? d.slice(0, gdepth) : d).join("/"); }, day: i => { const d = dayOf(i); if (!d) return "No date"; return yearSel ? d.slice(0, 7) : d.slice(0, 4); },
+	camera: i => i.camera || "Unknown camera",
+	size: i => sizeLabel(),
+	ext: i => extOf(i.name).toUpperCase() || "(no extension)",
+	name: i => nameSel ? `Name contains "${nameSel}"` : "All files"};
+const GROUP_LABEL = {day: k => /^\d{4}-\d\d$/.test(k) ? `${MONTHS[+k.slice(5) - 1]} ${k.slice(0, 4)}` : k};
 function grouped(list) {
 	if (!GROUPS[groupBy]) return list;
 	const k = GROUPS[groupBy], order = new Map();
 	list.forEach(i => { const g = k(i); if (!order.has(g)) order.set(g, []); order.get(g).push(i); });
 	return [...order.keys()].sort((a, b) => a.localeCompare(b, "en", {numeric: true})).flatMap(g => order.get(g));
 }
+let groupBtns = [];
 function groupHead(key, members) {
 	const nm = members.filter(i => i.status === "name");
 	const v = nm.filter(i => i.verdict === "verified").length, u = nm.filter(i => i.verdict === "unsure"), d = nm.filter(i => i.verdict === "differs").length;
 	const allAppr = u.length && u.every(i => approved.has(i.path));
 	const el = document.createElement("div");
 	el.className = "ghead";
-	el.innerHTML = `<b>${esc(key)}</b><span>${members.length.toLocaleString()} file${members.length === 1 ? "" : "s"}</span>` +
+	el.innerHTML = `<b>${esc((GROUP_LABEL[groupBy] || (k => k))(key))}</b><span>${members.length.toLocaleString()} file${members.length === 1 ? "" : "s"}</span>` +
 		(nm.length ? `<span>&middot; ${v} verified &middot; ${u.length} can't tell &middot; ${d} differ</span>` : "") +
 		`<span class="sp"></span><button class="gsel">Select group</button>` +
 		(u.length ? `<button class="gapp" title="Treat this group's can't-tell filename matches as OK to upgrade. Never overrides a difference.">${allAppr ? "Unapprove group" : "Approve group"}</button>` : "");
-	el.querySelector(".gsel").onclick = () => { members.forEach(i => sel.add(i.path)); render(); };
+	// Select group while none of it is selected, Deselect group once any of it is (kept in step by upd)
+	const gs = el.querySelector(".gsel");
+	gs.onclick = () => { const any = members.some(i => sel.has(i.path)); members.forEach(i => any ? sel.delete(i.path) : sel.add(i.path)); render(); };
+	groupBtns.push([gs, members]);
 	const ga = el.querySelector(".gapp");
 	if (ga) ga.onclick = () => { u.forEach(i => allAppr ? approved.delete(i.path) : approved.add(i.path)); render(); };
 	return el;
@@ -549,7 +739,7 @@ function renderList(list, io) {
 		const tr = document.createElement("tr");
 		const q = encodeURIComponent(it.path);
 		const d = new Date(it.mtime * 1000);
-		const label = {missing: "Not in immich", sha1: "In immich", name: "Filename match", unreadable: "Unreadable"}[it.status];
+		const label = statusLabel(it);
 		const folder = it.rel.includes("/") ? it.rel.slice(0, it.rel.lastIndexOf("/")) : "";
 		tr.className = sel.has(it.path) ? "sel" : "";
 		tr.dataset.path = it.path;
@@ -560,7 +750,7 @@ function renderList(list, io) {
 			<td>${esc(it.camera || "")}</td>
 			<td class="n">${fmt(it.size)}${it.status === "name" && it.twins.length === 1 && it.twins[0].size ? ` <span class="lbl">vs ${fmt(it.twins[0].size)}</span>` : ""}</td>
 			<td>${d.toLocaleDateString("en-GB")} ${d.toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"})}</td>
-			<td><span class="tag ${it.status}${it.loose ? " loose" : ""}"${it.loose ? ` title="${LOOSE}"` : ""}>${label}</span> ${vtag(it)}${it.damaged ? ` <span class="tag dmgt">Damaged</span>` : ""}</td>`;
+			<td><span class="tag ${it.status}${it.loose ? " loose" : ""}"${it.loose ? ` title="${LOOSE}"` : it.status === "missing" ? ` title="${esc(STATUS_TIP.missing)}"` : ""}>${label}</span> ${vtag(it)}${it.damaged ? ` <span class="tag dmgt">Damaged</span>` : ""}</td>`;
 		tr.title = info(it).map(([k, v]) => `${k}: ${v}`).join("\n");
 		tr.addEventListener("dblclick", e => { e.preventDefault(); view(it.path); });
 		tr.addEventListener("click", () => { if (!String(window.getSelection())) selToggle(it.path, tr); });
@@ -570,15 +760,22 @@ function renderList(list, io) {
 	t.appendChild(tb);
 	t.querySelectorAll("th[data-k]").forEach(th => th.onclick = () => {
 		const k = th.dataset.k;
-		sortDir = sortKey === k ? -sortDir : 1; sortKey = k; render();
+		setSort(k, sortKey === k ? -sortDir : SORT_FIRST[k] || 1);
 	});
 	$("#grid").appendChild(t);
 }
+let renderT = 0;
+function renderSoon() {
+	if (renderT) return;
+	if (!$("#grid .tile, #grid table") && shown().length) { render(); return; }  // the first results show straight away
+	renderT = setTimeout(() => { renderT = 0; const y = scrollY; render(); scrollTo(0, y); }, shown().length > 3000 ? 8000 : 2000);
+}
 function render() {
+	groupBtns = [];
 	devices();
 	const list = grouped(sorted(shown()));
 	$("#grid").classList.toggle("list", viewMode === "list");
-	$("#grid").innerHTML = list.length ? "" : `<div class="empty">${items.length ? "Nothing in this view" : "Scan a folder to start"}</div>`;
+	$("#grid").innerHTML = list.length ? "" : `<div class="empty">${items.length ? (scanning ? "Nothing in this view yet" : "Nothing in this view") : scanning ? "Results appear here as files are checked" : "Scan a folder to start"}</div>`;
 	const io = new IntersectionObserver(es => es.forEach(e => {
 		if (e.isIntersecting) { const im = e.target; io.unobserve(im); loadThumb(im); }
 	}), {rootMargin: "400px"});
@@ -595,27 +792,29 @@ function render() {
 	for (const it of list) {
 		if (gk && gk(it) !== prevG) { prevG = gk(it); frag.appendChild(groupHead(prevG, gm.get(prevG))); }
 		const c = document.createElement("div");
-		c.className = "tile" + (sel.has(it.path) ? " sel" : "");
+		c.className = "tile" + (sel.has(it.path) ? " sel" : "") + (inBin(it) ? " binned" : "");
 		const q = encodeURIComponent(it.path);
-		const label = {missing: "Not in immich", sha1: "In immich", name: "Filename match", unreadable: "Unreadable"}[it.status];
+		const label = statusLabel(it);
 		const twin = it.status === "name" ? (it.twins.length === 1 ? `<div class="sub2 twin"><span>immich copy: ${it.twins[0].size ? fmt(it.twins[0].size) : "size unknown"}${it.twins[0].size && it.size > it.twins[0].size ? " &middot; this is bigger" : ""}</span>${vtag(it)}</div>` : `<div class="sub2 twin"><span>${it.twins.length} filename matches in immich</span>${vtag(it)}</div>`) : "";
-		c.innerHTML = `<div class="img"><img alt="" data-src="/thumb?v=2&p=${q}"><span class="check">&#x2713;</span>${it.damaged ? `<span class="dmg" title="Doesn't decode - won't be uploaded or used to upgrade">Damaged</span>` : ""}<a class="open" href="#" title="Preview (or double-click)"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg></a></div>
+		c.innerHTML = `<div class="img"><img alt="" data-src="/thumb?v=2&p=${q}"><span class="check" title="Select">&#x2713;</span>${it.damaged ? `<span class="dmg" title="Doesn't decode - won't be uploaded or used to upgrade">Damaged</span>` : ""}</div>
 			<div class="meta"><div class="namerow"><div class="name" title="${esc(it.name)}">${esc(it.name)}</div><button class="cp" title="Copy full path">&#x2398;</button></div>
 			<div class="sub2 rel" title="${esc(it.rel)}"><bdi dir="ltr">${esc(it.rel)}</bdi></div>
 			<div class="sub2">${it.source ? esc(it.source) : "Unknown source"}${it.camera && it.source !== it.camera ? ` &middot; ${esc(it.camera)}` : ""}</div>
 			${twin}
-			<div class="foot"><span class="sub2">${fmt(it.size)} &middot; ${new Date(it.mtime * 1000).toLocaleDateString("en-GB")}</span><span class="tag ${it.status}${it.loose ? " loose" : ""}"${it.loose ? ` title="${LOOSE}"` : ""}>${label}</span></div></div>`;
+			<div class="foot"><span class="sub2">${fmt(it.size)} &middot; ${new Date(it.mtime * 1000).toLocaleDateString("en-GB")}</span><span class="tag ${it.status}${it.loose ? " loose" : ""}"${it.loose ? ` title="${LOOSE}"` : it.status === "missing" ? ` title="${esc(STATUS_TIP.missing)}"` : ""}>${label}</span></div></div>`;
 		c.querySelector(".cp").addEventListener("click", e => { e.stopPropagation(); copyText(it.path, e.currentTarget); });
 		c.dataset.path = it.path;
 		c.title = info(it).map(([k, v]) => `${k}: ${v}`).join("\n");
-		c.querySelector(".open").addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); view(it.path); });
-		c.addEventListener("dblclick", e => { e.preventDefault(); view(it.path); });
-		c.addEventListener("click", e => {
-			if (e.target.closest("a")) return;
-			if (String(window.getSelection())) return;  // selecting text, not the tile
+		// the tick selects; anywhere else on the tile opens the preview
+		c.querySelector(".check").addEventListener("click", e => {
+			e.stopPropagation();
 			sel.has(it.path) ? sel.delete(it.path) : sel.add(it.path);
 			c.classList.toggle("sel");
 			upd();
+		});
+		c.addEventListener("click", e => {
+			if (String(window.getSelection())) return;  // selecting text, not the tile
+			view(it.path);
 		});
 		frag.appendChild(c);
 		io.observe(c.querySelector("img"));
@@ -628,7 +827,7 @@ function info(it) {
 	const rows = [
 		["File", it.name],
 		["Folder", it.rel.includes("/") ? it.rel.slice(0, it.rel.lastIndexOf("/")) : "(top level)"],
-		["Status", it.loose ? "In immich (filename + size)" : {missing: "Not in immich", sha1: "In immich", name: "Filename match in immich", unreadable: "Unreadable"}[it.status]],
+		["Status", it.status === "name" ? "Filename match in immich" : statusLabel(it)],
 		["Source", it.source || "Unknown"],
 		["Camera", it.camera || "None in metadata"],
 		["Size", fmt(it.size)],
@@ -655,7 +854,10 @@ function view(p) {
 	$("#vfit").textContent = "Actual size";
 	const src = it.local ? localFile(it) : `/file?p=${q}`;
 	$("#vbody").innerHTML = it.kind === "video" ? `<video src="${src}" controls autoplay muted></video>` : `<img src="${src}" alt="">`;
-	if (it.local) { const m = $("#vbody").firstElementChild; m.onerror = () => localThumb(p).then(u => { $("#vbody").innerHTML = `<img src="${u}" alt="">`; }); }
+	const m = $("#vbody").firstElementChild;
+	if (it.kind === "video") { m.onerror = () => videoFallback(it, p); m.onloadedmetadata = () => { if (!m.videoWidth) videoFallback(it, p); }; }  // sound but no picture counts as unplayable
+	else if (it.local) m.onerror = () => localThumb(p).then(u => { $("#vbody").innerHTML = `<img src="${u}" alt="">`; });
+	abShow(it);
 	$("#vsel").textContent = sel.has(p) ? "Deselect" : "Select";
 	$("#vinfo").innerHTML = `<dl>${info(it).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` + comparePanel(it) + `<div class="full">${esc(it.path)}</div>`;
 	wireCompare(it);
@@ -674,27 +876,35 @@ function expf(o) {
 }
 const gpsf = o => o.lat != null && o.lon != null ? `${o.lat.toFixed(5)}, ${o.lon.toFixed(5)}` : "";
 const dimf = o => o.w && o.h ? `${Math.round(o.w)} \u00d7 ${Math.round(o.h)}` : "";
+// this file vs immich's copy, one row per field; a field neither has is left out
+function cmpRows(it, t = it.twins[0]) {
+	const m = it.meta || {}, kind = n => (extOf(n || "") || "").toUpperCase();
+	const loc = o => o.lat != null && o.lon != null ? gpsf(o) : "";
+	return [["Filename", it.name, t.name || ""], ["Type", kind(it.name), kind(t.name)], ["File size", fmt(it.size), t.size ? fmt(t.size) : ""],
+		["Pixels", dimf(m), dimf(t)], ["Captured", dtf(m.dt), dtf(t.dt)], ["Camera", m.model, t.model], ["Lens", m.lens, t.lens],
+		["Exposure", expf(m), expf(t)], ["Location", loc(m), loc(t)], ["Original", m.raw, ""]]
+		.map(([k, a, b]) => [k, a || "", b || ""]).filter(([, a, b]) => a || b);
+}
 function comparePanel(it) {
-	if (it.status !== "name" || it.twins.length !== 1) return "";
+	if (it.status !== "name" || !it.twins.length || (it.twins.length > 1 && !it.checks)) return "";
 	const m = it.meta || {}, t = it.twins[0], pc = (it.checks && it.checks.picture || ["?"])[0];
-	const rows = [["Captured", dtf(m.dt), dtf(t.dt)], ["Camera", m.model, t.model], ["Lens", m.lens, t.lens], ["Exposure", expf(m), expf(t)],
-		["GPS", gpsf(m), gpsf(t)], ["Pixels", dimf(m), dimf(t)], ["File size", fmt(it.size), t.size ? fmt(t.size) : ""]];
-	if (m.raw) rows.push(["Original", m.raw, ""]);
+	const rows = cmpRows(it);
 	let btns = "";
-	if (it.pic == null) btns = `<button id="cfetch" class="primary">Compare with immich</button>`;
+	if (scanning) btns = "";
+	else if (it.pic == null) btns = "";
 	else if (pc === "bad") btns = "";
 	else if (pc === "ok" && it.verdict === "unsure") btns = `<button id="cappr">${approved.has(it.path) ? "Unapprove" : "Approve"}</button>`;
-	if (it.pic != null && pc !== "bad" && (it.verdict === "differs" || pc === "?")) btns += `<button id="cforce" class="danger">${forced.has(it.path) ? "Undo approve" : "Approve anyway"}</button>`;
+	if (!scanning && it.pic != null && pc !== "bad" && (it.verdict === "differs" || pc === "?")) btns += `<button id="cforce" class="danger">${forced.has(it.path) ? "Undo approve" : "Approve anyway"}</button>`;
 	return `<div class="cmp"><h4>immich copy${VERD[it.verdict] ? " - " + esc(VERD[it.verdict][0]) : ""}</h4>` +
-		(it.pic == null ? `<div class="none">immich's thumbnail isn't fetched yet - Compare (or Upgrade) fetches it.</div>` : `<img src="/twin?id=${encodeURIComponent(t.id)}" alt="">`) +
-		`<table><thead><tr><th></th><th>This file</th><th>immich</th></tr></thead><tbody>${rows.map(([k, a, b]) => `<tr><th>${k}</th><td>${esc(a || "-")}</td><td>${esc(b || "-")}</td></tr>`).join("")}</tbody></table>` +
+		(it.pic == null ? `<div class="none">Not compared yet.</div>` : "") +
+		(abOn && it.pic != null && it.kind !== "video" ? "" : `<table><thead><tr><th></th><th>This file</th><th>immich</th></tr></thead><tbody>${rows.map(([k, a, b]) => `<tr><th>${k}</th><td>${esc(a || "-")}</td><td>${esc(b || "-")}</td></tr>`).join("")}</tbody></table>`) +
 		`<ul class="chk">${CHK.map(([k, l]) => { const c = (it.checks || {})[k] || ["?", ""]; return `<li class="${c[0] === "?" ? "q" : c[0]}"><span class="s">${SYM[c[0]]}</span>${l}: ${esc(c[1])}</li>`; }).join("")}</ul>` +
 		(pc === "bad" ? `<div class="none">The pictures look different - this one is never upgraded.</div>` : "") +
 		(btns ? `<div class="cbtn">${btns}</div>` : "") + `</div>`;
 }
 function wireCompare(it) {
 	const f = $("#cfetch"), a = $("#cappr"), x = $("#cforce");
-	if (f) f.onclick = () => fetchPictures([it.path], it.path);
+	if (f) f.onclick = () => comparePaths([it.path], it.path);
 	if (a) a.onclick = () => { approved.has(it.path) ? approved.delete(it.path) : approved.add(it.path); render(); view(it.path); };
 	if (x) x.onclick = async () => {
 		if (!forced.has(it.path) && !await ask("Approve anyway", `Approve this upgrade anyway?\n\nSome checks don't agree (see the list). Only approve it if you can see these are the same photo.`, true)) return;
@@ -750,14 +960,34 @@ function controls() {
 	L.forEach(i => { if (i.status in cnt) cnt[i.status]++; });
 	const has = {missing: cnt.missing, name: cnt.name, matched: cnt.sha1, all: L.length};
 	document.querySelectorAll("#filter button").forEach(b => {
-		b.disabled = scanning || !has[b.dataset.f];
+		b.disabled = (scanning && !items.length) || !has[b.dataset.f];
 		b.title = STATUS_TIP[b.dataset.f] + (b.disabled ? "" : `\n${has[b.dataset.f].toLocaleString()} files`);
 	});
-	const vis = scanning ? [] : shown();
+	const vis = shown();
 	$("#selall").disabled = !vis.length || vis.every(i => sel.has(i.path));
 	$("#selnone").disabled = !sel.size;
 	{ const d = vis.filter(i => i.damaged); $("#seldmg").disabled = !d.length || (d.length === sel.size && d.every(i => sel.has(i.path))); }
-	$("#scan").disabled = scanning || !$("#root").value.trim();
+	$("#scan").disabled = scanning || !$("#root").value.trim() || $("#root").value.trim() === "/";
+	const resume = isLocal() && !scanning && items.length > 0 && !(localPicked && localPicked.top === $("#root").value.trim());
+	const reattach = resume && scanComplete;
+	const going = (scanning && !jobbing) || resumeFor || starting;  // Resume pressed: from the picker until the scan runs
+	if (going) $("#scan").disabled = true;
+	$("#scan").textContent = going ? "Scanning..." : reattach ? "Reconnect..." : resume ? "Resume..." : "Scan";
+	$("#scan").title = reattach ? "Reconnect to a completed scan" : resume ? "Continue a partial scan" : "";
+	$("#browse").disabled = scanning;
+	$("#quickl").hidden = scanning;
+	$("#tree").classList.toggle("busy", scanning);
+	$("#tree").title = scanning ? "Fixed while the scan runs" : "";
+	for (const [g, f] of [["camera", i => i.camera]]) {  // nothing to group by - e.g. a folder on this computer
+		const b = $(`#groupsel option[value="${g}"]`), none = items.length > 0 && !scanning && !items.some(f);
+		b.disabled = none;
+		b.title = none ? "No camera details were read for these files" : "";
+		if (none && groupBy === g) {  // just for this view - the saved choice stays
+			groupBy = "";
+			$("#groupsel").value = "";
+			renderSoon();
+		}
+	}  // only means something before a scan starts
 	const ex = scanning ? 0 : exact().length;
 	$("#recyall").disabled = !ex;
 	$("#recyall").textContent = ex ? `Recycle ${ex.toLocaleString()} image${ex === 1 ? "" : "s"} already in immich` : "Recycle images already in immich";
@@ -771,9 +1001,11 @@ function upd() {
 	{ const m = byPath(), n = [...sel].filter(x => m.get(x) && !m.get(x).protected).length;
 	  $("#move").disabled = !n; $("#move").textContent = `Move ${n.toLocaleString()} to folder`; }
 	const up = picked("missing"), rb = picked("sha1");
-	$("#upload").disabled = !canUpload || !up.length;
-	$("#upload").textContent = !canUpload ? "Upload off for this account" : up.length ? `Upload ${up.length.toLocaleString()} to immich` : "Nothing to upload";
+	$("#upload").disabled = !canUpload || !up.length || binView;
+	$("#upload").textContent = !canUpload ? "Account is read-only" : up.length ? `Upload ${up.length.toLocaleString()} to immich` : "Nothing to upload";
 	const ug = picked("name").filter(p => (byPath().get(p).twins || []).length === 1);
+	{ const cm = toCompare(); $("#compare").hidden = !cm.length; $("#compare").disabled = scanning;
+	  $("#compare").textContent = `Compare ${cm.length.toLocaleString()} with immich`; }
 	$("#upgrade").disabled = !canUpload || !ug.length;
 	$("#upgrade").textContent = ug.length ? `Upgrade ${ug.length.toLocaleString()} in immich` : "Upgrade";
 	const dl = [...sel].filter(p => { const i = byPath().get(p); return i && !i.protected; });
@@ -781,7 +1013,23 @@ function upd() {
 	$("#del").textContent = dl.length ? `Delete ${dl.length.toLocaleString()} source file${dl.length === 1 ? "" : "s"}` : "Delete";
 	$("#recycle").disabled = !rb.length;
 	$("#recycle").textContent = rb.length ? `Recycle ${rb.length.toLocaleString()} already in immich` : "Recycle";
-	if (items.length) $("#status").textContent = counts();
+	{ const lp = [...sel].filter(p => p.startsWith(LOCALP)), mm = byPath(), ib = lp.filter(p => mm.get(p) && inBin(mm.get(p))).length;
+	  $("#binlocal").hidden = binView; $("#binout").hidden = !binView;
+	  $("#binlocal").disabled = !(lp.length - ib);
+	  $("#binlocal").textContent = lp.length - ib ? `Bin ${(lp.length - ib).toLocaleString()} file${lp.length - ib === 1 ? "" : "s"}` : "Bin";
+	  $("#binout").disabled = !ib;
+	  $("#binout").textContent = ib ? `Restore ${ib.toLocaleString()} from the Bin` : "Restore";
+	  binBar(); }
+	depthShow();
+	if (groupBy === "day") yearsShow();
+	if (groupBy === "ext") extsShow();
+	for (const [b, ms] of groupBtns) b.textContent = ms.some(i => sel.has(i.path)) ? "Deselect group" : "Select group";
+	if (scanning) {
+		document.querySelectorAll("#actionbar button").forEach(b => { b.disabled = true; });
+		$("#recyall").disabled = true;
+		$("#actionbar").title = "Wait for the scan to finish";
+	} else $("#actionbar").title = "";
+	if (items.length) statusStats();
 }
 document.querySelectorAll("#filter button").forEach(b => b.addEventListener("click", () => {
 	filter = b.dataset.f;
@@ -794,19 +1042,34 @@ $("#seldmg").onclick = () => { sel.clear(); shown().filter(i => i.damaged).forEa
 
 // ---- folder browser (slides open inside the Source card) ----
 const FOLDER = `<svg viewBox="0 0 16 16" fill="currentColor"><path d="M1.5 3A1.5 1.5 0 0 1 3 1.5h3.2l1.6 1.8H13A1.5 1.5 0 0 1 14.5 4.8v7.7A1.5 1.5 0 0 1 13 14H3a1.5 1.5 0 0 1-1.5-1.5z"/></svg>`;
-function folderPicker(box, btn, input, onPick, onClose) {
+function folderPicker(box, btn, input, onPick, onClose, here) {
 	const open = () => $(box).classList.contains("open");
+	// browsing only looks: the field changes on "Use this folder"; Close, Esc or a click elsewhere leaves it as it was
 	const close = () => { if (open()) { $(box).classList.remove("open"); $(btn).textContent = "Browse"; onClose && onClose(); } };
+	document.addEventListener("pointerdown", e => { if (open() && !e.target.closest(box) && !e.target.closest(btn)) close(); });
+	document.addEventListener("keydown", e => { if (e.key === "Escape" && open() && !$("#modal").classList.contains("on")) close(); });
+	let seq = 0;
 	async function go(p) {
-		const r = await fetch("/api/ls?p=" + encodeURIComponent(p || $(input).value || "")).then(r => r.json());
-		const b = $(box);
-		b.innerHTML = `<div class="cur"><button class="bup" title="Up one level"${r.parent ? ` data-p="${esc(r.parent)}"` : " disabled"}>&uarr;</button><span><bdi dir="ltr">${esc(r.path)}</bdi></span><button class="bnew" title="Create a folder here">New folder</button><button class="bdone primary">Use this folder</button></div>` +
+		const my = ++seq, b = $(box), v = p || $(input).value || "", want = v.startsWith(LOCALP) ? "" : v;
+		const slow = setTimeout(() => {  // a sleeping disk or a huge folder can take seconds
+			if (my !== seq) return;
+			if (!open()) { b.innerHTML = ""; b.classList.add("open"); $(btn).textContent = "Close"; }
+			const d = b.querySelector(".dirs");
+			const msg = `<div class="none busyrow"><i class="spin"></i>Reading ${esc(want || "folders")}... (a sleeping disk can take a few seconds)</div>`;
+			if (d) d.innerHTML = msg; else b.innerHTML = msg;
+		}, 250);
+		let r;
+		try { r = await fetch("/api/ls?p=" + encodeURIComponent(want)).then(r => r.json()); }
+		finally { clearTimeout(slow); }
+		if (my !== seq) return;
+		b.innerHTML = `<div class="cur"><button class="bup" title="Up one level"${r.parent ? ` data-p="${esc(r.parent)}"` : " disabled"}>&uarr;</button><span><bdi dir="ltr">${esc(r.path)}</bdi></span>${here ? `<button class="bhere" title="A folder on the computer you're browsing from - Show and Upload only">This computer...</button>` : ""}<button class="bnew" title="Create a folder here">New folder</button><button class="bdone primary">Use this folder</button></div>` +
 			`<div class="mkrow"><input type="text" placeholder="New folder name"><button class="mkok primary">Create</button><button class="mkno">Cancel</button><span class="mkerr"></span></div>` +
 			`<div class="dirs">` +
 			(r.dirs.length ? r.dirs.map(d => `<div class="d" data-p="${esc((r.path === "/" ? "" : r.path) + "/" + d)}" title="${esc(d)}">${FOLDER}${esc(d)}</div>`).join("") : `<div class="none">No subfolders</div>`) +
 			`</div>`;
 		b.querySelectorAll("[data-p]").forEach(d => d.onclick = () => go(d.dataset.p));
-		b.querySelector(".bdone").onclick = close;
+		b.querySelector(".bdone").onclick = () => { $(input).value = r.path; onPick && onPick(r.path); close(); };
+		if (here) b.querySelector(".bhere").onclick = () => { close(); here(); };
 		if (r.top) { b.querySelector(".bdone").disabled = true; b.querySelector(".bnew").disabled = true; }
 		const mk = b.querySelector(".mkrow"), mi = mk.querySelector("input");
 		b.querySelector(".bnew").onclick = () => { mk.classList.add("on"); mk.querySelector(".mkerr").textContent = ""; mi.value = ""; mi.focus(); };
@@ -823,14 +1086,20 @@ function folderPicker(box, btn, input, onPick, onClose) {
 		mk.querySelector(".mkok").onclick = make;
 		mi.onkeydown = e => { if (e.key === "Enter") make(); if (e.key === "Escape") mk.classList.remove("on"); };
 		b.classList.add("open");
-		$(btn).textContent = "Select";
-		$(input).value = r.path;
-		onPick && onPick(r.path);
+		$(btn).textContent = "Close";
 	}
 	$(btn).onclick = () => open() ? close() : go();
 	return {open, close};
 }
-const srcPicker = folderPicker("#browser", "#browse", "#root", p => { store.set("tim_root", p); tagPreview(); setLocal(); }, loadTree);
+const srcPicker = folderPicker("#browser", "#browse", "#root", p => { store.set("tim_root", p); tagPreview(); setLocal(); controls(); spdHide(); }, loadTree, () => { waitBar(true); $("#lpick").click(); });
+// after a folder is picked, the browser lists every file in it before the page sees any - say so meanwhile
+function waitBar(on) {
+	$("#scanbar").classList.toggle("on", on);
+	$("#scanbar").classList.toggle("wait", on);
+	$("#phase").innerHTML = on ? `<span class="busyrow" style="padding:0"><i class="spin"></i>Reading folder...</span>` : "";
+	if (on) { $("#pct").textContent = ""; $("#prog").style.width = "0"; setCur(""); }
+}
+$("#lpick").addEventListener("cancel", () => { waitBar(false); resumeFor = ""; controls(); });
 $("#root").addEventListener("input", () => setLocal());
 const closeBrowser = srcPicker.close;
 const destPicker = folderPicker("#dbrowser", "#dbrowse", "#dest", p => { store.set("tim_dest", p); controls(); });
@@ -840,7 +1109,7 @@ let skips = new Set(), treeRoot = "";
 async function lsDirs(p) {
 	if (p.startsWith(LOCALP)) {
 		const rel = p.slice(LOCALP.length).split("/").slice(1).join("/"), pre = rel ? rel + "/" : "", out = new Set();
-		items.forEach(i => { if (i.rel.startsWith(pre)) { const r = i.rel.slice(pre.length); if (r.includes("/")) out.add(r.split("/")[0]); } });
+		(localPicked && localPicked.top === treeRoot ? localPicked.rels : items.map(i => i.rel)).forEach(r0 => { const i = {rel: r0}; if (i.rel.startsWith(pre)) { const r = i.rel.slice(pre.length); if (r.includes("/")) out.add(r.split("/")[0]); } });
 		return [...out].sort((a, b) => a.localeCompare(b, "en", {numeric: true}));
 	}
 	const r = await fetch("/api/ls?p=" + encodeURIComponent(p)).then(r => r.json());
@@ -883,7 +1152,7 @@ async function loadTree() {
 	t.innerHTML = "";
 	if (dirs === null) { t.className = "tree off"; t.innerHTML = `<div class="treemsg">Not a folder</div>`; skipCount(); return; }
 	if (!dirs.length) { t.className = "tree off"; t.innerHTML = `<div class="treemsg">No subfolders</div>`; skipCount(); return; }
-	t.className = "tree";
+	t.className = "tree" + (scanning ? " busy" : "");
 	dirs.forEach(n => t.append(...nodeRow(n, n, 0)));
 	skipCount();
 }
@@ -892,24 +1161,38 @@ $("#root").addEventListener("input", controls);
 
 // ---- scan ----
 $("#scan").onclick = async () => {
-	if (isLocal()) return $("#lpick").click();
+	if (isLocal()) {
+		if (localPicked && localPicked.top === $("#root").value.trim()) return scanLocal();
+		resumeFor = items.length ? $("#root").value.trim() : "";  // the same folder picked again starts at once
+		waitBar(true); controls(); return $("#lpick").click();
+	}
 	closeBrowser();
 	const excludes = [];  // scan everything; skipped folders are filtered live
-	const r = await fetch("/api/scan", {method: "POST", body: JSON.stringify({root: $("#root").value.trim(), excludes})});
+	quickRun = $("#quick").checked;
+	const r = await fetch("/api/scan", {method: "POST", body: JSON.stringify({root: $("#root").value.trim(), excludes, quick: quickRun})});
 	if (!r.ok) { $("#log").textContent = (await r.json()).error; return; }
 	items = []; sel.clear(); devSel.clear(); approved.clear(); forced.clear(); render(); $("#log").textContent = "";
+	if (!quickRun) spdStart();
 	watch();
 };
 function watch() {
 	clearInterval(poll);
 	scanning = true; controls();
 	poll = setInterval(async () => {
-		const s = await fetch("/api/status").then(r => r.json());
-		$("#scanbar").classList.add("on");
+		const s = await fetch("/api/status?since=" + items.length).then(r => r.json());
+		$("#scanbar").classList.add("on"); $("#scanbar").classList.remove("wait");
 		$("#phase").textContent = s.phase;
+		setCur(s.cur && s.root && s.cur.startsWith(s.root + "/") ? s.cur.slice(s.root.length + 1) : s.cur);
+		if (s.running) { quickRun = !!s.quick; setWeak(s.weak); }
+		if (s.running && s.items && s.items.length) { items.push(...s.items); upd(); renderSoon(); }
 		$("#pct").textContent = s.total ? `${s.done.toLocaleString()} / ${s.total.toLocaleString()}` : "";
 		$("#prog").style.width = s.total ? (100 * s.done / s.total) + "%" : "0";
-		$("#status").textContent = "Scanning...";
+		if (!items.length) $("#status").textContent = "Scanning...";
+		if (s.running && s.bytes != null && !s.quick) {
+			spdSet(s.bytes);
+			const d = s.done, n = s.total, ph = s.phase || "";
+			SPD.remain = /^Hashing/.test(ph) && d > 20 ? T => (T / d) * (n - d) : () => null;
+		}
 		if (!s.running) {
 			clearInterval(poll);
 			scanning = false; controls();
@@ -917,28 +1200,31 @@ function watch() {
 			$("#stop").disabled = false; $("#stop").textContent = "Stop";
 			$("#prog").style.width = "0";
 			$("#status").textContent = "";
-			if (s.error) { $("#log").textContent = s.error; return; }
-			items = s.items; acct(s); setLocal(); render();
+			setCur(""); spdStop();
+			if (s.error) { items = []; render(); $("#log").textContent = s.error; return; }
+			items = s.items; quickRun = !!s.quick; setWeak(s.weak); acct(s); setLocal(); render();
 		}
 	}, 700);
 }
 $("#stop").onclick = async () => {
-	if (localBusy) { localCancel = true; $("#stop").disabled = true; $("#stop").textContent = "Stopping..."; return; }
+	if (localBusy) { localCancel = true; $("#stop").disabled = true; $("#stop").textContent = "Stopping..."; return; }  // this browser's scan
 	$("#stop").disabled = true; $("#stop").textContent = "Stopping...";
 	await fetch("/api/stop", {method: "POST", body: "{}"});
 };
 let acctSig = "";
 function acct(s) {
+	scanComplete = !!s.complete;  // every status read passes through here: a local scan that finished (not stopped part-way)
 	const k = s.key || {}, a = s.accounts || [], el = $("#acct");
 	canUpload = !!(s.upload && k.ok);
+	document.body.classList.toggle("noupload", !!(k.ok && !s.upload));
 	const sig = JSON.stringify(a);
 	if (sig !== acctSig && document.activeElement !== el) {
 		acctSig = sig;
-		el.innerHTML = a.length ? a.map(x => `<option value="${esc(x.name)}"${x.active ? " selected" : ""}>\u25CF immich: ${esc(x.name)}${x.ok ? (x.who && x.who.toLowerCase() !== x.name.toLowerCase() ? " - " + esc(x.who) : "") : " - key rejected"}${x.upload ? "" : " (external library - matching only)"}</option>`).join("")
+		el.innerHTML = a.length ? a.map(x => `<option value="${esc(x.name)}"${x.active ? " selected" : ""}>\u25CF immich: ${esc(x.name)}${x.ok ? (x.who && x.who.toLowerCase() !== x.name.toLowerCase() ? " - " + esc(x.who) : "") : " - key rejected"}${x.upload ? "" : " (read-only)"}</option>`).join("")
 			: `<option>Upload off - no API key</option>`;
 	}
 	el.disabled = !a.length || a.length < 2 || scanning || jobbing;
-	el.title = k.ok ? (s.upload ? "Matching and uploading against this account" : "External library - matching only, uploads are off for this account") : (k.msg || "no API key");
+	el.title = k.ok ? (s.upload ? "Matching and uploading against this account" : "Read-only account (external library) - matching only, nothing is uploaded to it") : (k.msg || "no API key");
 	el.classList.toggle("off", !k.ok);
 	el.classList.toggle("on", !!k.ok);
 }
@@ -1015,7 +1301,7 @@ function finishJob(j) {
 }
 function pollJob() {
 	jobbing = true; scanning = true; controls();
-	$("#scanbar").classList.add("on");
+	$("#scanbar").classList.add("on"); $("#scanbar").classList.remove("wait");
 	clearInterval(jobPoll);
 	jobPoll = setInterval(async () => {
 		const j = await fetch("/api/job?since=" + jobSince).then(r => r.json());
@@ -1060,8 +1346,37 @@ $("#upload").onclick = async () => {
 	if ($("#delafter").checked && !await ask("Upload", `Upload ${picked("missing").length} files and move each source file to the share's recycle bin once it's in immich?`, true)) return;
 	act("/api/upload", picked("missing"), {descriptor, albums: $("#albums").checked, delete_after: $("#delafter").checked}, "Uploaded to immich:", $("#upload"));
 };
-async function fetchPictures(paths, backTo) {
-	if (!await ask("Compare", `Upgrading replaces photos in immich\nTo prevent replacing the wrong photo, PhotoCopy compares each one against immich's own thumbnail first.\n\nFetch ${paths.length.toLocaleString()} thumbnail${paths.length === 1 ? "" : "s"} from immich? They're cached, so each is only fetched once.`, false)) {
+// selected filename matches whose picture hasn't been compared yet
+const toCompare = () => { const m = byPath(); return [...sel].filter(p => { const i = m.get(p); return i && i.status === "name" && (i.twins || []).length && !Object.keys(i.pics || {}).length; }); };
+$("#compare").onclick = () => comparePaths(toCompare());
+function comparePaths(paths, backTo) {
+	if (!paths.length || scanning) return;
+	return paths[0].startsWith(LOCALP) ? compareLocal(paths, backTo) : fetchPictures(paths, backTo, true);
+}
+// files on this computer: the browser makes the thumbnail, PhotoCopy compares it with immich's
+async function compareLocal(paths, backTo) {
+	localBusy = true; localCancel = false; scanning = true; controls();
+	$("#actionbar").classList.remove("show"); $("#log").textContent = "";
+	const res = {done: 0, skipped: [], failed: [], verdicts: {}};
+	let n = 0;
+	for (const p of paths) {
+		if (localCancel) { res.stopped = true; break; }
+		bar("Comparing with immich", n++, paths.length);
+		const u = await localThumb(p);
+		if (!u.startsWith("blob:")) { res.skipped.push([p, "no preview to compare"]); continue; }
+		const d = dims.get(p) || [0, 0];
+		let r;
+		try { r = await fetch(`/api/local/compare?p=${encodeURIComponent(p)}&w=${d[0]}&h=${d[1]}`, {method: "POST", body: await fetch(u).then(x => x.blob())}).then(x => x.json()); }
+		catch (e) { r = {error: e.message}; }
+		if (r.error) { res.failed.push([p, r.error]); if (/asset\.view/.test(r.error)) { res.error = r.error; break; } continue; }
+		res.done++; res.verdicts[r.verdict] = (res.verdicts[r.verdict] || 0) + 1;
+	}
+	barEnd();
+	pendingView = backTo || null;
+	finishJob({kind: "compare", total: paths.length, result: res, local: true});
+}
+async function fetchPictures(paths, backTo, direct) {
+	if (!direct && !await ask("Compare", `Upgrading replaces photos in immich\nTo prevent replacing the wrong photo, PhotoCopy compares each one against immich's own thumbnail first.\n\nFetch ${paths.length.toLocaleString()} thumbnail${paths.length === 1 ? "" : "s"} from immich? They're cached, so each is only fetched once.`, false)) {
 		pendingUpgrade = null;
 		await tell("Upgrading blind risks replacing the wrong photo - disabled until thumbnails are allowed.");
 		return false;
@@ -1099,6 +1414,105 @@ $("#upgrade").onclick = async () => {
 	if (need.length) { pendingUpgrade = p; await fetchPictures(need); return; }
 	doUpgrade(p);
 };
+// ---- Bin: collect files on this computer to get rid of, then empty it in one go with a single script ----
+// Kept per source folder in this browser, so it survives reloads and Resume. Only names and sizes - no files.
+let binView = false, binRoot = "", bin = new Map();  // rel -> size
+const inBin = i => !!i.local && bin.has(i.rel);
+function binLoad() {
+	const r = isLocal() ? $("#root").value.trim() : "";
+	if (r === binRoot) return;
+	binRoot = r; bin = new Map(); binView = false;
+	try { if (r) bin = new Map(JSON.parse(localStorage.getItem("tim_bin:" + r) || "[]")); } catch (e) {}
+}
+function binSave() { try { localStorage.setItem("tim_bin:" + binRoot, JSON.stringify([...bin])); } catch (e) {} }
+function binBar() {
+	binLoad();
+	const n = bin.size, on = isLocal() && (n > 0 || binView);
+	$("#binbar").classList.toggle("on", on);
+	if (!on) return;
+	const b = [...bin.values()].reduce((a, x) => a + x, 0);
+	$("#binsum").innerHTML = `Bin: <b>${n.toLocaleString()}</b> file${n === 1 ? "" : "s"} (${fmt(b)})` + (binView ? " - showing the Bin" : "");
+	$("#binshow").textContent = binView ? "Back to results" : "Show Bin";
+	$("#binempty").disabled = !n || scanning;
+	$("#binclear").disabled = !n;
+}
+$("#binlocal").onclick = () => {
+	const m = byPath(); let k = 0;
+	for (const p of sel) { const i = m.get(p); if (i && i.local && !bin.has(i.rel)) { bin.set(i.rel, i.size); k++; } }
+	binSave(); sel.clear(); render();
+	$("#log").textContent = `${k.toLocaleString()} file${k === 1 ? "" : "s"} put in the Bin`;
+};
+$("#binout").onclick = () => {
+	const m = byPath();
+	for (const p of sel) { const i = m.get(p); if (i) bin.delete(i.rel); }
+	binSave(); sel.clear(); if (!bin.size) binView = false; render();
+};
+$("#binshow").onclick = () => { binView = !binView; sel.clear(); render(); };
+$("#binclear").onclick = async () => {
+	if (!await ask("Restore", `Take all ${bin.size.toLocaleString()} files out of the Bin?\nNo files are touched - they just go back into the results.`, false)) return;
+	bin.clear(); binSave(); binView = false; render();
+};
+$("#binempty").onclick = async () => {
+	const m = new Map(items.filter(i => i.local).map(i => [i.rel, i]));
+	const list = [...bin].map(([rel, size]) => ({rel, size, status: (m.get(rel) || {}).status}));
+	if (!list.length) return;
+	const folder = folderName(), notIn = list.filter(i => i.status !== "sha1").length;
+	if (!await ask("Download", `Empty the Bin: ${list.length.toLocaleString()} file${list.length === 1 ? "" : "s"} from ${folder}?\n` +
+		`This downloads one script - nothing is touched until you run it. It asks you to pick ${folder}, checks each file's size still matches and moves them to the Mac's Bin (recoverable until that's emptied).` +
+		(notIn ? `\n\nNOT FOUND in immich: ${notIn.toLocaleString()} file${notIn === 1 ? "" : "s"} - this may be the only copy!` : ""), true)) return;
+	binScript(list, folder);
+};
+function binScript(list, folder) {
+	const stamp = new Date().toISOString().slice(0, 19).replace(/[-:]/g, "").replace("T", "_");
+	const lines = list.map(i => `${i.size}\t${i.rel}`).join("\n");
+	const sh = `#!/bin/bash
+# PhotoCopy - move ${list.length} file(s) from "${folder}" to the Bin (made ${new Date().toLocaleString("en-GB")}).
+# Run:  bash <this file>    (double-clicking won't work as downloaded - it has no run permission)
+# Each file is only moved if it's still there with the same size. Finder does the moving, so files on an
+# external drive go to that drive's own Bin (nothing is copied to the Mac). macOS may ask to let Terminal
+# control Finder the first time.
+set -u
+BASE=$(osascript -e 'POSIX path of (choose folder with prompt "Pick the folder ${folder.replace(/["\\]/g, "")}")') || exit 1
+BASE=\${BASE%/}
+if [ "$(basename "$BASE")" != '${folder.replace(/'/g, "'\\''")}' ]; then
+	echo "That's $(basename "$BASE"), not ${folder} - nothing moved."; exit 1
+fi
+files=(); missing=0; changed=0
+while IFS=$'\\t' read -r size rel; do
+	f="$BASE/$rel"
+	if [ ! -f "$f" ]; then missing=$((missing + 1)); continue; fi
+	if [ "$(stat -f %z "$f")" != "$size" ]; then echo "size changed, kept: $rel"; changed=$((changed + 1)); continue; fi
+	files+=("$f")
+done <<'PHOTOCOPY_LIST'
+${lines}
+PHOTOCOPY_LIST
+echo "\${#files[@]} to move to the Bin, $missing already gone, $changed kept (size changed)."
+[ \${#files[@]} -eq 0 ] && exit 0
+read -r -p "Move them to the Bin? [y/N] " ok
+[ "$ok" = "y" ] || [ "$ok" = "Y" ] || { echo "Nothing moved."; exit 0; }
+moved=0
+for ((i = 0; i < \${#files[@]}; i += 100)); do
+	chunk=("\${files[@]:i:100}")
+	osascript - "\${chunk[@]}" <<'AS' >/dev/null || { echo "Finder refused - stopped after $moved."; exit 1; }
+on run argv
+	set fs to {}
+	repeat with p in argv
+		set end of fs to (POSIX file (p as text))
+	end repeat
+	tell application "Finder" to delete fs
+end run
+AS
+	moved=$((moved + \${#chunk[@]}))
+done
+echo "Moved \${#files[@]} file(s) to the Bin."
+`;
+	const a = document.createElement("a");
+	a.href = URL.createObjectURL(new Blob([sh], {type: "text/x-shellscript"}));
+	a.download = `photocopy_empty_bin_${stamp}.command`;
+	document.body.appendChild(a); a.click(); a.remove();
+	setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+	$("#log").textContent = `Saved ${a.download} - run it with: bash ~/Downloads/${a.download}\nOnce it's run, Restore all clears PhotoCopy's Bin (files it moved will show as gone next scan)`;
+}
 $("#del").onclick = async () => {
 	const m = byPath(), p = [...sel].filter(x => m.get(x) && !m.get(x).protected);
 	const notIn = p.filter(x => m.get(x).status !== "sha1").length;
@@ -1122,7 +1536,22 @@ $("#recycle").onclick = async () => {
 // ---- local folders (on this computer) ----
 // The browser reads the picked folder and hashes each file; only names, sizes and SHA-1s go to the server.
 // Bytes leave this computer only on Upload. Nothing here can change the local files.
-const LOOSE = "immich stores a path hash for this asset (e.g. an external library), so it's matched on filename + file size, not the file's bytes";
+const LOOSE = "Matched on filename + file size, not the file's contents (quick check, or immich only has a path hash for it, e.g. an external library) - never recycled";
+let quickRun = false, weakRun = false;
+// "not found" is only proof when every immich asset could be compared by its bytes - not after a quick check,
+// and not for an account immich keeps path hashes for (external library): there it means no name + size match
+const MISS_TIP = "No filename + size match in immich (quick check, or an external-library account, which can't be compared by contents) - it may still be there under another name or size";
+function statusLabel(it) {
+	if (it.status === "missing") return "Not found";
+	if (it.status === "sha1") return it.loose ? "Name + size match" : "In immich";
+	return {name: "Filename match", unreadable: "Unreadable"}[it.status] || it.status;
+}
+function setWeak(w) {
+	weakRun = !!w;
+	STATUS_TIP.missing = weakRun ? MISS_TIP : "No exact copy or filename match in immich - it may still be there as an edited or re-saved copy";
+}
+try { $("#quick").checked = localStorage.getItem("tim_quick") === "1"; } catch (e) {}
+$("#quick").onchange = e => { try { localStorage.setItem("tim_quick", e.target.checked ? "1" : ""); } catch (err) {} };
 const MEDIA_EXT = new Set("jpg jpeg heic heif png gif webp tif tiff bmp dng cr2 cr3 nef arw orf rw2 raf srw pef mp4 mov m4v avi mts m2ts 3gp mkv webm".split(" "));
 const VIDEO_EXT = new Set("mp4 mov m4v avi mts m2ts 3gp mkv webm".split(" "));
 const SKIP_SEG = new Set(["#recycle", "@eaDir", ".sync", ".stversions", ".stfolder", "__MACOSX", ".Spotlight-V100", ".fseventsd"]);
@@ -1169,12 +1598,15 @@ class SHA1 {  // streaming, for files too big to hash in one go (and plain-http 
 async function sha1File(f) {
 	if (window.crypto && crypto.subtle && f.size <= 256e6) {
 		const d = await crypto.subtle.digest("SHA-1", await f.arrayBuffer());
+		spdAdd(f.size);
 		return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join("");
 	}
 	const h = new SHA1();
 	for (let o = 0; o < f.size; o += 8 << 20) {
 		if (localCancel) return "";
-		h.update(new Uint8Array(await f.slice(o, o + (8 << 20)).arrayBuffer()));
+		const blk = new Uint8Array(await f.slice(o, o + (8 << 20)).arrayBuffer());
+		h.update(blk);
+		spdAdd(blk.length);
 	}
 	return h.hex();
 }
@@ -1189,50 +1621,171 @@ function setLocal() {
 	});
 	if (on && !document.body.classList.contains("ingest")) setMode("ingest");
 }
-function bar(phase, done, total) {
-	$("#scanbar").classList.add("on");
+function setCur(p) {
+	$("#scancur").classList.toggle("off", !p);
+	$("#curpath").innerHTML = p ? `<bdi dir="ltr">${esc(p)}</bdi>` : "";
+}
+function bar(phase, done, total, note) {
+	$("#scanbar").classList.add("on"); $("#scanbar").classList.remove("wait");
 	$("#phase").textContent = phase;
-	$("#pct").textContent = total ? `${done.toLocaleString()} / ${total.toLocaleString()}` : "";
+	$("#pct").textContent = (total ? `${done.toLocaleString()} / ${total.toLocaleString()}` : "") + (note ? ` (${note})` : "");
 	$("#prog").style.width = total ? (100 * done / total) + "%" : "0";
 }
 function barEnd() {
 	$("#scanbar").classList.remove("on");
+	setCur("");
 	$("#stop").disabled = false; $("#stop").textContent = "Stop";
 	$("#prog").style.width = "0";
 	localBusy = false; scanning = false; controls();
 }
-$("#local").onclick = () => $("#lpick").click();
-$("#lpick").onchange = async e => {
+// SHA-1s of local files, kept in this browser (folder/path + size + modified time), so a scan that was
+// stopped or reloaded picks up where it left off instead of hashing everything again
+const HC = (() => {
+	let db = null;
+	const open = () => db || (db = new Promise(ok => {
+		try {
+			const r = indexedDB.open("photocopy", 1);
+			r.onupgradeneeded = () => r.result.createObjectStore("sha1");
+			r.onsuccess = () => ok(r.result);
+			r.onerror = () => ok(null);
+		} catch (e) { ok(null); }
+	}));
+	const tx = async (mode, fn) => {
+		const d = await open();
+		if (!d) return "";
+		return new Promise(ok => {
+			try { const q = fn(d.transaction("sha1", mode).objectStore("sha1")); q.onsuccess = () => ok(q.result || ""); q.onerror = () => ok(""); }
+			catch (e) { ok(""); }
+		});
+	};
+	return {get: k => tx("readonly", st => st.get(k)), put: (k, v) => tx("readwrite", st => st.put(v, k))};
+})();
+const post = (url, body) => fetch(url, {method: "POST", body: JSON.stringify(body)}).then(async r => {
+	const j = await r.json().catch(() => ({}));
+	return r.status === 404 && j.error === "not found" ? {error: "Server is running old code - restart the container"} : j;
+}).catch(e => ({error: "Server didn't answer - " + e.message}));
+let localPicked = null, resumeFor = "", starting = false, scanComplete = false;
+// a scan of this computer lives in this page: leaving or reloading stops it, so the browser asks first
+addEventListener("beforeunload", e => { if (localBusy) { e.preventDefault(); e.returnValue = ""; } });  // {top, files, rels}: the folder picked on this computer, waiting for Scan
+const relOf = f => (f.webkitRelativePath || f.name).split("/").slice(1).join("/") || f.name;
+$("#lpick").onchange = e => {
+	waitBar(false);
 	const all = [...e.target.files];
 	e.target.value = "";
-	if (!all.length || localBusy || jobbing) return;
-	closeBrowser();
+	if (!all.length || localBusy || jobbing || scanning) return;
 	const files = all.filter(f => {
 		const segs = (f.webkitRelativePath || f.name).split("/");
 		return MEDIA_EXT.has(extOf(f.name)) && !f.name.startsWith("._") && !segs.slice(0, -1).some(s => SKIP_SEG.has(s) || s.startsWith(".Trash"));
 	});
-	localFolder = (all[0].webkitRelativePath || "").split("/")[0] || "Local folder";
-	if (!files.length) { $("#log").textContent = `No photos or videos in ${localFolder}`; return; }
-	localBusy = true; localCancel = false; scanning = true; controls();
-	items = []; sel.clear(); devSel.clear(); approved.clear(); forced.clear(); LF.clear(); thumbs.clear(); render(); $("#log").textContent = "";
-	$("#status").textContent = "Scanning...";
-	const out = new Array(files.length);
-	let next = 0, done = 0;
+	const folder = (all[0].webkitRelativePath || "").split("/")[0] || "Local folder";
+	if (!files.length) { resumeFor = ""; controls(); $("#log").textContent = `No photos or videos in ${folder}`; return; }
+	// picking the folder whose results are on screen (Resume, or Browse > This computer) carries straight on
+	const again = resumeFor || (items.length && isLocal() ? $("#root").value.trim() : "");
+	starting = !!again;  // keep the button on Scanning... while the scan gets going
+	const top = LOCALP + folder.replace(/\//g, "-");
+	if (again && again === top && scanComplete && items.length) {  // results are whole: just hand the files back, no rescan
+		const byRel = new Map(items.map(i => [i.rel, i]));
+		resumeFor = ""; starting = false; waitBar(false);
+		localFolder = folder;
+		localPicked = {top, files, rels: files.map(relOf)};
+		LF.clear(); thumbs.clear();
+		localList = [];
+		for (const f of files) {
+			const r = relOf(f), it = byRel.get(r);
+			LF.set(`${top}/${r}`, f);
+			if (it) localList.push({rel: r, size: f.size, mtime: f.lastModified / 1000, sha1: it.sha1 || "", f});
+		}
+		$("#log").textContent = "Folder reconnected - previews and Upload are back";
+		render(); controls(); return;
+	}
+	localFolder = folder;
+	spdHide();
+	localPicked = {top: LOCALP + folder.replace(/\//g, "-"), files, rels: files.map(relOf)};
+	$("#root").value = localPicked.top;
+	items = []; sel.clear(); render();
+	setLocal(); tagPreview(); skips.clear(); loadTree(); controls();
+	if (again && again === localPicked.top) {
+		resumeFor = "";
+		scanLocal().finally(() => { starting = false; controls(); });
+		$("#log").textContent = "";
+		return;
+	}
+	resumeFor = ""; starting = false; controls();
+	$("#log").textContent = `${files.length.toLocaleString()} photos and videos (${fmt(files.reduce((a, f) => a + f.size, 0))}) in ${folder} - tick any folders to skip, then Scan`;
+};
+async function scanLocal() {
+	if (localBusy || jobbing || scanning) return;
+	const pre = [...skips].map(s => s + "/");
+	const files = localPicked.files.filter(f => { const r = relOf(f); return !pre.some(p => r.startsWith(p)); });  // skipped folders aren't hashed at all
+	if (!files.length) { $("#log").textContent = "Every folder is skipped"; return; }
+	const quick = $("#quick").checked;
+	const st = await post("/api/local/start", {folder: localFolder, total: files.length, quick});
+	if (st.error) { $("#log").textContent = st.error; return; }
+	const token = st.token, top = st.root;
+	store.set("tim_ltoken", token);  // lets a reload of this page close the scan it can no longer run
+	setWeak(st.weak);
+	localBusy = true; localCancel = false; scanning = true;
+	items = []; sel.clear(); devSel.clear(); approved.clear(); forced.clear(); LF.clear(); thumbs.clear();
+	$("#root").value = top; setLocal(); tagPreview(); render(); $("#log").textContent = "";
+	quickRun = quick;
+	const phase = quick ? "Quick check (filename + size)" : "Hashing files (SHA-1)";  // the folder is in the field above
+	const out = [], pend = [];
+	let doneB = 0, treeLive = false, next = 0, done = 0, reused = 0, cur = "", lastSend = Date.now(), chain = Promise.resolve(), failed = "";
+	const flush = force => {  // batches go one after another, in order - the end call waits for the last
+		if (!pend.length || (!force && pend.length < 300 && Date.now() - lastSend < 1500)) return chain;
+		const batch = pend.splice(0), at = done, now = cur;
+		lastSend = Date.now();
+		chain = chain.then(() => post("/api/local/batch", {token, files: batch, done: at, cur: now, bytes: SPD.bytes})).then(r => {
+			if (r.error) { failed = r.error; localCancel = true; return; }
+			if (r.cancel) localCancel = true;  // Stop pressed in another browser
+			for (const it of r.items || []) items.push(it);
+			if (!treeLive && items.some(i => i.rel.includes("/"))) { treeLive = true; loadTree(); }
+			upd(); renderSoon();
+		});
+		return chain;
+	};
 	const worker = async () => {
 		while (!localCancel && next < files.length) {
-			const i = next++, f = files[i];
-			let h = "";
-			try { h = await sha1File(f); } catch (err) { h = ""; }
-			out[i] = {rel: (f.webkitRelativePath || f.name).split("/").slice(1).join("/") || f.name, size: f.size, mtime: f.lastModified / 1000, sha1: h, f};
-			if (++done % 10 === 0 || done === files.length) bar(`SHA-1 in this browser (${localFolder})`, done, files.length);
+			// saved hashes are keyed on the file's own folder + name + size + modified time, so picking a parent or a
+			// subfolder later still finds them; older saves (keyed on the whole path from the picked folder) are
+			// found by trying each tail of the path
+			const f = files[next++], rel = relOf(f), segs = (f.webkitRelativePath || f.name).split("/"), tag = `|${f.size}|${f.lastModified}`;
+			const key = segs.slice(-2).join("/") + tag;
+			LF.set(`${top}/${rel}`, f);
+			cur = rel;
+			let h = quick ? "" : await HC.get(key);
+			for (let i = 0; !quick && !h && i < segs.length - 2; i++) { h = await HC.get(segs.slice(i).join("/") + tag); if (h) HC.put(key, h); }
+			if (quick) {}
+			else if (h) { reused++; doneB += f.size; }
+			else {
+				try { h = await sha1File(f); } catch (err) { h = ""; }
+				if (h && !localCancel) HC.put(key, h);
+				doneB += f.size;
+			}
+			if (h || quick) { const x = {rel, size: f.size, mtime: f.lastModified / 1000, sha1: h}; out.push(Object.assign({f}, x)); pend.push(x); }
+			done++;
+			if (done % 10 === 0 || done === files.length) { bar(phase, done, files.length, reused ? `${reused.toLocaleString()} hashed earlier` : ""); setCur(cur); }
+			flush(false);
 		}
 	};
-	bar(`SHA-1 in this browser (${localFolder})`, 0, files.length);
+	bar(phase, 0, files.length);
+	const totalB = files.reduce((a, f) => a + f.size, 0);
+	if (!quick) { spdStart(); SPD.remain = T => SPD.bytes > 0 && T > 3 ? (totalB - doneB) / (SPD.bytes / T) : null; }
 	await Promise.all([1, 2, 3, 4].map(worker));
-	if (localCancel) { barEnd(); $("#status").textContent = ""; $("#log").textContent = "Scan stopped"; return; }
-	localList = out.filter(x => x && x.sha1);
-	const bad = out.length - localList.length;
-	await matchLocal();
+	spdStop();
+	await flush(true);
+	const fin = await post("/api/local/end", {token, cancel: localCancel});
+	store.set("tim_ltoken", "");
+	barEnd();
+	localList = out;
+	if (localCancel || fin.error || fin.stopped) {
+		items = []; render();
+		$("#log").textContent = failed || fin.error || "Scan stopped - hashes so far are kept in this browser, scan again to carry on";
+		return;
+	}
+	const s = await fetch("/api/status").then(r => r.json());
+	items = s.items; setWeak(s.weak); acct(s); render(); loadTree();
+	const bad = files.length - out.length;
 	if (bad) $("#log").textContent = `${bad} file${bad === 1 ? "" : "s"} couldn't be read`;
 };
 async function matchLocal() {
@@ -1246,12 +1799,12 @@ async function matchLocal() {
 	LF.clear();
 	const top = s.root;
 	localList.forEach(x => LF.set(`${top}/${x.rel}`, x.f));
-	items = s.items; acct(s);
+	items = s.items; setWeak(s.weak); acct(s);
 	$("#root").value = top; setLocal(); tagPreview(); skips.clear(); loadTree(); render();
 }
 
 // thumbnails and preview, made in the browser from the picked files
-const thumbs = new Map();
+const thumbs = new Map(), dims = new Map();  // dims: the picture's own size, for the aspect check
 let thumbRun = 0;
 const thumbWait = [];
 const PH = t => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240"><rect width="320" height="240" fill="#333"/><text x="160" y="128" font-family="sans-serif" font-size="22" fill="#aaa" text-anchor="middle">${esc(t)}</text></svg>`);
@@ -1278,15 +1831,24 @@ function videoFrame(f) {
 		const t = setTimeout(() => end(no), 15000);
 		v.muted = true; v.preload = "auto";
 		v.onloadeddata = () => { v.currentTime = Math.min(1, (v.duration || 0) / 2); };
-		v.onseeked = () => { const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext("2d").drawImage(v, 0, 0); end(() => ok(c)); };
+		v.onseeked = () => { if (!v.videoWidth) return end(no); const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext("2d").drawImage(v, 0, 0); end(() => ok(c)); };
 		v.onerror = () => end(no);
 		v.src = u;
 	});
 }
 async function makeThumb(p) {
 	const f = LF.get(p), ext = extOf(p);
-	if (!f) return PH("Pick the folder again");
-	const src = VIDEO_EXT.has(ext) ? await videoFrame(f) : await createImageBitmap(f);  // RAW / HEIC outside Safari throw -> placeholder
+	if (!f) return PH(ext.toUpperCase());
+	let src;
+	if (VIDEO_EXT.has(ext)) {
+		try { src = await videoFrame(f); }
+		catch (e) {  // 3GP, AVI, MTS... - the browser can't decode it, so PhotoCopy's ffmpeg takes a frame
+			const r = await fetch("/api/local/still?p=" + encodeURIComponent(p), {method: "POST", body: f});
+			if (!r.ok) throw e;
+			src = await createImageBitmap(await r.blob());
+		}
+	} else src = await createImageBitmap(f);  // RAW / HEIC outside Safari throw -> placeholder
+	dims.set(p, [src.width, src.height]);
 	const k = Math.min(1, 640 / Math.max(src.width, src.height)), c = document.createElement("canvas");
 	c.width = Math.max(1, Math.round(src.width * k)); c.height = Math.max(1, Math.round(src.height * k));
 	c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
@@ -1294,12 +1856,76 @@ async function makeThumb(p) {
 	const b = await new Promise(r => c.toBlob(r, "image/jpeg", 0.8));
 	return URL.createObjectURL(b);
 }
-let viewURL = "";
+let viewURL = "", abOn = store.get("tim_ab") !== "0";
+// filename matches: Compare in the viewer's top bar, then this file and immich's copy side by side
+let abTwin = 0, abFor = "";  // which same-named immich asset the A/B view shows
+const picWord = d => d == null ? "" : d < 0 ? "Couldn't compare" : d <= 10 ? "Looks the same" : d >= 22 ? "Looks different" : "Similar";
+// the viewer's A/B switch: stays on while you browse; a match that isn't compared yet is compared as you reach it
+async function compareView(it) {
+	if (it._comparing || scanning) return;
+	it._comparing = true;
+	let r;
+	try {
+		if (it.local) {
+			const u = await localThumb(it.path);
+			if (!u.startsWith("blob:")) throw new Error("no preview to compare");
+			const d = dims.get(it.path) || [0, 0];
+			r = await fetch(`/api/local/compare?p=${encodeURIComponent(it.path)}&w=${d[0]}&h=${d[1]}`, {method: "POST", body: await fetch(u).then(x => x.blob())}).then(x => x.json());
+		} else r = await fetch("/api/compare1?p=" + encodeURIComponent(it.path), {method: "POST"}).then(x => x.json());
+	} catch (e) { r = {error: e.message}; }
+	it._comparing = false;
+	if (r.error) { it._cmpErr = r.error; } else { delete r.error; Object.assign(it, r); }
+	if (vpath === it.path) view(it.path);
+}
+function abShow(it) {
+	const b = $("#vcmp"), one = it.status === "name" && (it.twins || []).length > 0;
+	b.hidden = !one;
+	if (!one) return;
+	b.classList.toggle("on", abOn); b.classList.toggle("primary", !abOn); b.disabled = false;
+	b.textContent = abOn ? "A/B with immich: on" : "A/B with immich";
+	b.title = abOn ? "Showing this file and immich's copy side by side - stays on as you browse" : "Show this file and immich's copy side by side - stays on as you browse";
+	b.onclick = () => { abOn = !abOn; store.set("tim_ab", abOn ? "1" : "0"); view(it.path); };
+	if (!abOn || it.kind === "video") return;
+	if (abFor !== it.path) { abFor = it.path; abTwin = 0; }
+	const n = it.twins.length; abTwin = Math.min(abTwin, n - 1);
+	const t = it.twins[abTwin], pics = it.pics || {}, compared = Object.keys(pics).length > 0;
+	if (!compared && !it._cmpErr) compareView(it);
+	const verdict = abTwin === 0 && VERD[it.verdict] && it.verdict !== "multi" ? VERD[it.verdict][0] : picWord(pics[t.id]);
+	const mine = $("#vbody").firstElementChild;
+	const ab = document.createElement("div");
+	ab.className = "ab";
+	const rows = cmpRows(it, t).map(([k, a, b]) => { const d = a && b && a.toLowerCase() !== b.toLowerCase() ? " diff" : "";
+		return `<div class="v a${d}">${esc(a || "-")}</div><div class="k">${esc(k)}</div><div class="v b${d}">${esc(b || "-")}</div>`; }).join("");
+	const nav = n > 1 ? `<span class="abnav"><button data-d="-1" title="Previous same-named copy"${abTwin ? "" : " disabled"}>&lsaquo;</button>${abTwin + 1} of ${n}<button data-d="1" title="Next same-named copy"${abTwin < n - 1 ? "" : " disabled"}>&rsaquo;</button></span>` : "";
+	const img = compared ? `<img src="/twin?big=1&id=${encodeURIComponent(t.id)}" alt="">` : `<div class="vconv">${it._cmpErr ? esc(it._cmpErr) : `<span class="spin"></span>Fetching immich's cop${n > 1 ? `ies (${n})` : "y"}...`}</div>`;
+	ab.innerHTML = `<div class="hd a">This file</div><div class="k">${verdict ? `<b>${esc(verdict)}</b>` : ""}</div><div class="hd b">immich ${nav}</div>
+		<figure class="a"></figure><div></div><figure>${img}</figure>
+		${rows}`;
+	if (mine) ab.querySelector("figure.a").appendChild(mine);
+	ab.querySelectorAll(".abnav button").forEach(x => x.onclick = () => { abTwin += +x.dataset.d; view(it.path); });
+	$("#vbody").innerHTML = ""; $("#vbody").appendChild(ab);
+}
+// a video the browser can't play: PhotoCopy's ffmpeg makes an H.264 copy just for viewing
+async function videoFallback(it, p) {
+	if (vpath !== p) return;
+	$("#vbody").innerHTML = `<div class="vconv"><span class="spin"></span>Converting ${esc(extOf(p).toUpperCase())} to preview...</div>`;
+	let src = "";
+	try {
+		const f = it.local && LF.get(p), q = encodeURIComponent(p);
+		const r = it.local ? f && await fetch("/api/local/preview?p=" + q, {method: "POST", body: f}) : await fetch("/preview?p=" + q);
+		if (r && r.ok) { if (viewURL) URL.revokeObjectURL(viewURL); src = viewURL = URL.createObjectURL(await r.blob()); }
+	} catch (e) {}
+	if (vpath !== p) return;
+	if (!src) { const u = await localThumbOr(it, p); $("#vbody").innerHTML = `<img src="${u}" alt="">`; return; }
+	$("#vbody").innerHTML = `<video src="${src}" controls autoplay muted></video>`;
+	$("#vbody").firstElementChild.onerror = async () => { if (vpath === p) $("#vbody").innerHTML = `<img src="${await localThumbOr(it, p)}" alt="">`; };
+}
+const localThumbOr = (it, p) => it.local ? localThumb(p) : Promise.resolve("/thumb?v=2&p=" + encodeURIComponent(p));
 function localFile(it) {
 	if (viewURL) URL.revokeObjectURL(viewURL);
 	const f = LF.get(it.path);
 	viewURL = f ? URL.createObjectURL(f) : "";
-	return viewURL || PH("Pick the folder again");
+	return viewURL || PH("Pick the folder again to preview");
 }
 
 // upload: one file at a time from this browser, through PhotoCopy (hash checked) to immich
@@ -1311,13 +1937,14 @@ async function uploadLocal(paths) {
 	localBusy = true; localCancel = false; scanning = true; controls();
 	$("#actionbar").classList.remove("show"); $("#log").textContent = "";
 	const res = {done: 0, skipped: [], failed: gone.map(p => [p, "pick the folder again"])}, created = [], up = [];
+	spdStart();
 	let n = 0;
 	for (const p of paths) {
 		if (localCancel) { res.stopped = true; break; }
 		bar("Uploading from this browser", n, paths.length);
 		if (!LF.has(p)) { n++; continue; }
 		let r;
-		try { r = await fetch("/api/local/upload?p=" + encodeURIComponent(p), {method: "POST", body: LF.get(p)}).then(r => r.json()); }
+		try { r = await fetch("/api/local/upload?p=" + encodeURIComponent(p), {method: "POST", body: LF.get(p)}).then(r => r.json()); spdAdd(LF.get(p).size); }
 		catch (e) { r = {error: "upload interrupted - " + e.message}; }
 		if (r.error) { res.failed.push([p, r.error]); mark(p, "failed: " + r.error, "upload"); }
 		else if (r.skipped) { res.skipped.push([p, r.skipped]); mark(p, "skipped: " + r.skipped, "upload"); }
@@ -1329,6 +1956,7 @@ async function uploadLocal(paths) {
 		}
 		n++;
 	}
+	spdStop();
 	bar("Tagging", 0, 0);
 	if (created.length || (albums && up.length)) {
 		const f = await fetch("/api/local/finish", {method: "POST", body: JSON.stringify({created, done: up, descriptor, albums})}).then(r => r.json()).catch(e => ({failed: [["(tagging)", e.message]]}));
@@ -1338,16 +1966,142 @@ async function uploadLocal(paths) {
 	finishJob({kind: "upload", total: paths.length, result: res, local: true});
 }
 
+
+// ---- transfer speed graph: the whole run, on a time axis that steps up as it goes ----
+const WINDOW = 15 * 60;  // the graph shows at most the last 15 minutes
+const SPD = {t0: 0, bytes: 0, prev: null, pts: [], timer: 0, hover: -1};
+// always one decimal place, so the right-aligned readout doesn't jitter: 34.5 MB/s; times 02:30, 1:05:00
+const rate = b => (b / 1e6).toFixed(1) + " MB/s";
+const dur = t => { t = Math.round(t); const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = t % 60, p = n => String(n).padStart(2, "0");
+	return h ? `${h}:${p(m)}:${p(s)}` : `${p(m)}:${p(s)}`; };
+const MONO = "ui-monospace, SFMono-Regular, Menlo, monospace";
+const hms = t => { t = Math.max(0, Math.round(t)); const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = t % 60, p = n => String(n).padStart(2, "0");
+	return h ? `${h}h${p(m)}m` : m ? `${m}m${p(s)}s` : `${s}s`; };
+function spdStart() {
+	clearInterval(SPD.timer);
+	SPD.remain = null;
+	Object.assign(SPD, {t0: performance.now(), bytes: 0, prev: {t: 0, b: 0}, pts: [], hist: [[0, 0]], hover: -1, vS: 0, vMax: 0, toS: 0, toM: 0});
+	$("#speed").classList.add("on");
+	SPD.timer = setInterval(spdTick, 1000);
+	const frame = () => { if (!SPD.timer) return; spdDraw(); requestAnimationFrame(frame); };
+	requestAnimationFrame(frame);
+}
+function spdAdd(n) { SPD.bytes += n; }
+let spdRaf = 0;
+function spdAnim() { if (!spdRaf) spdRaf = requestAnimationFrame(() => { spdRaf = 0; spdDraw(); }); }
+function spdHide() { if (!SPD.timer) $("#speed").classList.remove("on"); }
+function spdSet(b) { if (!SPD.timer) spdStart(); SPD.bytes = b; }
+// speed over the last SMOOTH seconds, not the last one: a file's bytes are counted when it finishes, so a big
+// video otherwise lands as one tall spike in a single second
+const SMOOTH = 8;
+function spdTick() {
+	const t = (performance.now() - SPD.t0) / 1000, dt = t - SPD.prev.t;
+	if (dt < .2) return;
+	(SPD.hist = SPD.hist || []).push([t, SPD.bytes]);
+	while (SPD.hist.length > 2 && SPD.hist[1][0] <= t - SMOOTH) SPD.hist.shift();
+	const [t0, b0] = SPD.hist[0].slice(), span = t - t0;
+	SPD.pts.push([t, span > 0 ? Math.max(0, (SPD.bytes - b0) / span) : 0]);
+	SPD.prev = {t, b: SPD.bytes};
+	spdDraw();
+}
+function spdStop() {
+	if (!SPD.timer) return;
+	spdTick(); clearInterval(SPD.timer); SPD.timer = 0;
+	spdDraw();  // the finished run stays up until the next one
+}
+function spdDraw() {
+	const c = $("#speed canvas"), css = getComputedStyle(document.documentElement), v = k => css.getPropertyValue(k).trim();
+	const dpr = devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
+	if (!W) return;
+	if (c.width !== Math.round(W * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+	const g = c.getContext("2d");
+	g.setTransform(dpr, 0, 0, dpr, 0, 0);
+	g.clearRect(0, 0, W, H);
+	// the window is the run so far, up to the last WINDOW seconds; now is the right-hand edge. Redrawn every
+	// frame while running, so the scale grows continuously instead of in steps
+	const pts = SPD.pts, last = pts.length ? pts[pts.length - 1][0] : 0;
+	const T = SPD.timer ? Math.max(last, (performance.now() - SPD.t0) / 1000) : last;
+	const S = Math.min(WINDOW, Math.max(1, T)), w0 = T - S, top = 2, bot = H - 14, ph = bot - top;
+	const ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2, tnow = performance.now(), DUR = 1200;
+	const X = t => (t - w0) / S * W;
+	// one value per pixel column: the mean of the seconds that fall in it (only what's in the window)
+	const cols = new Array(Math.max(1, Math.round(W))).fill(null).map(() => [0, 0]);
+	for (const [t, r] of pts) { if (t < w0) continue; const i = Math.min(cols.length - 1, Math.floor(X(t) / W * cols.length)); cols[i][0] += r; cols[i][1]++; }
+	const line = [];
+	cols.forEach(([sum, n], i) => { if (n) line.push([i + .5, sum / n]); });
+	if (line.length) {
+		if (w0 <= 0) line.unshift([X(0), line[0][1]]);
+		else { const before = pts.filter(p => p[0] < w0).pop(); if (before) line.unshift([0, before[1]]); }  // runs in from the left edge
+		if (SPD.timer) line.push([W, line[line.length - 1][1]]);  // the latest speed holds until the next second
+	}
+	let tMax = Math.max(1e4, ...line.map(p => p[1])) * 1.15;  // only what's in the window
+	const step = Math.pow(10, Math.floor(Math.log10(tMax))); tMax = Math.ceil(tMax / step) * step;
+	if (!(SPD.vMax > 0)) SPD.vMax = SPD.fromM = SPD.toM = tMax;  // the height scale glides the same way
+	if (tMax !== SPD.toM) { SPD.fromM = SPD.vMax; SPD.toM = tMax; SPD.atM = tnow; }
+	if (SPD.vMax !== tMax) { const k = Math.min(1, (tnow - SPD.atM) / DUR); SPD.vMax = SPD.fromM + (tMax - SPD.fromM) * ease(k); if (k < 1) spdAnim(); else SPD.vMax = tMax; }
+	const max = SPD.vMax;
+	const y = r => bot - r / max * ph;
+	g.strokeStyle = v("--line"); g.lineWidth = 1;
+	g.beginPath(); g.moveTo(0, bot + .5); g.lineTo(W, bot + .5); g.moveTo(0, top + .5); g.lineTo(W, top + .5); g.stroke();
+	if (line.length) {
+		g.beginPath(); g.moveTo(line[0][0], bot);
+		line.forEach(([x, r]) => g.lineTo(x, y(r)));
+		g.lineTo(line[line.length - 1][0], bot); g.closePath();
+		g.globalAlpha = .18; g.fillStyle = v("--accent"); g.fill(); g.globalAlpha = 1;
+		g.beginPath(); line.forEach(([x, r], i) => i ? g.lineTo(x, y(r)) : g.moveTo(x, y(r)));
+		g.strokeStyle = v("--accent"); g.lineWidth = 2; g.lineJoin = "round"; g.stroke();
+	}
+	g.fillStyle = v("--mute"); g.font = "10px " + MONO; g.textBaseline = "bottom";
+	// Elapsed (whole run) - ETA - Now; once it's over: how long it took
+	const eta = SPD.timer && SPD.remain ? SPD.remain(T) : null;
+	g.textAlign = "left"; g.fillText((SPD.timer ? "Elapsed: " : "Took: ") + hms(T), 0, H);
+	if (eta != null && isFinite(eta)) { g.textAlign = "center"; g.fillText("ETA: " + hms(eta), W / 2, H); }
+	if (SPD.timer) { g.textAlign = "right"; g.fillText("Now", W, H); }
+	let now = "", sub = "";
+	if (SPD.hover >= 0 && line.length) {  // the hovered moment goes in a tooltip; the readout stays put
+		const p = line.reduce((a, b) => Math.abs(b[0] - SPD.hover) < Math.abs(a[0] - SPD.hover) ? b : a);
+		g.strokeStyle = v("--mute"); g.lineWidth = 1; g.beginPath(); g.moveTo(p[0], top); g.lineTo(p[0], bot); g.stroke();
+		g.fillStyle = v("--accent"); g.beginPath(); g.arc(p[0], y(p[1]), 4, 0, 7); g.fill();
+		const tip = $("#sptip");
+		tip.textContent = rate(p[1]) + " @ " + hms(w0 + p[0] / W * S);
+		tip.style.left = (c.offsetLeft + Math.max(60, Math.min(W - 60, p[0]))) + "px";
+		tip.classList.add("on");
+	} else $("#sptip").classList.remove("on");
+	if (pts.length && SPD.timer) {
+		now = "now " + rate(pts[pts.length - 1][1]);
+		sub = "avg " + rate(SPD.bytes / T);
+	} else if (pts.length) {
+		now = "avg " + rate(SPD.bytes / T); sub = "over " + hms(T);
+	}
+	if ($("#spnow").textContent !== now) $("#spnow").textContent = now;
+	if ($("#spavg").textContent !== sub) $("#spavg").textContent = sub;
+}
+$("#speed canvas").addEventListener("mousemove", e => { SPD.hover = e.offsetX; spdDraw(); });
+$("#speed canvas").addEventListener("mouseleave", () => { SPD.hover = -1; spdDraw(); });
+addEventListener("resize", () => { if ($("#speed").classList.contains("on")) spdDraw(); });
+
 setMode(store.get("tim_mode") || "ingest");
 setView(viewMode);
 setGroup(groupBy);
+setSort(sortKey, sortDir);
 tagPreview();
 loadTree();
 fetch("/api/job?since=0").then(r => r.json()).then(j => { if (j.running) { jobSince = 0; pollJob(); } });
-fetch("/api/status").then(r => r.json()).then(s => {
+fetch("/api/status").then(r => r.json()).then(async s => {
+	const mine = store.get("tim_ltoken");
+	if (s.running && s.local && mine) {
+		const r = await post("/api/local/end", {token: mine, keep: true});
+		store.set("tim_ltoken", "");
+		if (!r.error) {
+			s = await fetch("/api/status").then(r => r.json());
+			$("#log").textContent = `The page was reloaded mid-scan: ${(r.kept || 0).toLocaleString()} of ${(r.total || 0).toLocaleString()} files matched so far are shown. Resume picks up where it stopped - hashes already made are reused`;
+		}
+	}
 	acct(s);
+	if (!s.running && (s.root || "").startsWith(LOCALP) && s.items && s.items.length && !$("#log").textContent)
+		$("#log").textContent = "Previews and Upload need the folder again: Resume, or Browse > This computer...";
 	if (s.running) watch();
-	else if (s.items && s.items.length) { items = s.items; $("#root").value = s.root; setLocal(); tagPreview(); loadTree(); render(); }
+	else if (s.items && s.items.length) { items = s.items; quickRun = !!s.quick; setWeak(s.weak); $("#root").value = s.root; setLocal(); tagPreview(); loadTree(); render(); }
 });
 </script>
 </body>

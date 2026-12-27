@@ -18,7 +18,9 @@ Co-developed with Claude Opus 5.5.
 - **Recycle/Delete** - source files go to the share's `#recycle` and are never deleted outright
 - **Damaged files** - JPEGs that don't decode are flagged and never uploaded or used to upgrade
 - **Accounts** - compatible with multiple immich API keys, picked from a dropdown in the header
-- **Local folder** - scan a folder on the computer you're browsing from: the browser hashes the files itself and only sends names, sizes and SHA-1s. Show and Upload only - nothing can change the local files
+- **This computer** - Browse also offers a folder on the computer you're browsing from: the browser hashes the files itself and only sends names, sizes and SHA-1s. Skipped folders aren't hashed at all. Show and Upload only - nothing can change the local files
+- **Quick check** - match on filename + file size only, without reading any files - seconds instead of hours. Matches aren't byte-proven, so they're never recycled
+- **Live progress** - results appear while a scan runs, with the current folder and file and a transfer speed graph; nothing can be started until it's done
 - **External libraries** - assets immich stores with a path hash instead of a file hash are matched on filename + file size, marked with a dashed In immich tag and never treated as exact copies by Recycle
 
 ## Safety
@@ -31,7 +33,7 @@ Co-developed with Claude Opus 5.5.
 - **Source files** - never hard-deleted: Delete, Recycle and "Delete source files" all move to the share's `#recycle`
 - **Confirmation** - every action that sends source files to `#recycle` asks first, with a BIG RED BUTTON. Move also asks, but in a friendlier shade of blue
 - **`LIBRARY_PATHS`** - never moved, recycled or deleted from
-- **Local folder uploads** - each file is re-hashed on arrival and refused if it changed since the scan
+- **Uploads from this computer** - each file is re-hashed on arrival and refused if it changed since the scan
 
 ## Files
 

@@ -113,7 +113,11 @@ THUMB = 320
 
 state_lock = threading.Lock()
 state = {"running": False, "phase": "idle", "done": 0, "total": 0, "root": "", "error": "",
-         "items": [], "account": "", "started": 0, "finished": 0}
+         "items": [], "account": "", "started": 0, "finished": 0,
+         "partial": [],  # results so far while a scan runs - append-only, the page fetches what's new
+         "cur": "",      # file (or folder) being worked on, for the progress bar
+         "bytes": 0,     # bytes hashed so far, for the speed graph
+         "owner": "", "beat": 0}  # local scan: the browser that runs it, and when it last reported
 known = {}  # path -> sha1 for the current scan
 
 
@@ -161,7 +165,7 @@ def immich_names(owner_id):
     if f:
         for l in open(f):
             parts = l.rstrip("\n").split("\t")
-            out.setdefault(parts[0].lower(), []).append(_twin([parts[1], parts[2], *parts[3:]]))
+            out.setdefault(parts[0].lower(), []).append(dict(_twin([parts[1], parts[2], *parts[3:]]), name=parts[0]))
         return out
     full = ("to_char(a.\"localDateTime\", 'YYYY-MM-DD HH24:MI:SS'), coalesce(e.model, ''), coalesce(e.\"lensModel\", ''), "
             "coalesce(e.iso::text, ''), coalesce(e.\"fNumber\"::text, ''), coalesce(e.\"exposureTime\", ''), "
@@ -177,7 +181,7 @@ def immich_names(owner_id):
             for l in r.stdout.splitlines():
                 parts = l.split("\t")
                 if len(parts) >= 3:
-                    out.setdefault(parts[1].lower(), []).append(_twin([parts[0], parts[2], *parts[3:]]))
+                    out.setdefault(parts[1].lower(), []).append(dict(_twin([parts[0], parts[2], *parts[3:]]), name=parts[1]))
             if not extra:
                 print("immich metadata columns not found - upgrade checks limited to the picture check", flush=True)
             return out
@@ -518,17 +522,18 @@ def dhash(data):
     return sum(1 << i for i in range(64) if px[(i // 8) * 9 + i % 8] > px[(i // 8) * 9 + i % 8 + 1])
 
 
-def twin_thumb(asset_id, fetch=True):
-    """immich's own thumbnail for an asset, cached in CACHE/immich. Only fetched when asked (Upgrade)."""
+def twin_thumb(asset_id, fetch=True, size="thumbnail"):
+    """immich's own thumbnail (or, for the A/B view, its larger preview) for an asset, cached in CACHE/immich.
+    Only fetched when asked (Compare / Upgrade)."""
     if not re.fullmatch(r"[0-9a-f-]{36}", asset_id or ""):
         return None
-    cf = CACHE / "immich" / (asset_id + ".img")
+    cf = CACHE / "immich" / (asset_id + (".img" if size == "thumbnail" else ".preview.img"))
     if cf.exists():
         return cf.read_bytes()
     if not fetch:
         return None
     key = KEYS.get(ACTIVE, "")
-    req = urllib.request.Request(f"{IMMICH_URL}/api/assets/{asset_id}/thumbnail?size=thumbnail", headers={"x-api-key": key})
+    req = urllib.request.Request(f"{IMMICH_URL}/api/assets/{asset_id}/thumbnail?size={size}", headers={"x-api-key": key})
     try:
         with urllib.request.urlopen(req, timeout=60) as resp:
             data = resp.read()
@@ -554,15 +559,58 @@ def compare_picture(p, asset_id, fetch=True):
         return -1
 
 
-def check_item(it, pic=None):
-    """(Re)evaluate one filename-match item in place."""
-    if it.get("status") != "name" or len(it.get("twins", [])) != 1:
+MAX_TWINS = 60  # same-named immich assets compared per file
+
+def check_item(it, pics=None):
+    """(Re)evaluate one filename-match item in place. pics: {asset id: picture distance} from a Compare.
+    Several same-named assets: the best-looking one goes first and the checks run against it."""
+    if it.get("status") != "name" or not it.get("twins"):
         it.pop("checks", None)
-        it["verdict"] = "multi" if it.get("status") == "name" else ""
+        it["verdict"] = ""
         return
-    if pic is not None:
-        it["pic"] = pic
+    if pics is not None:
+        it["pics"] = dict(it.get("pics") or {}, **pics)
+    pics = it.get("pics") or {}
+    m = it.get("meta") or {}
+
+    def rank(t):
+        """Most likely copy first: run every check against it - capture time, camera, lens, exposure, GPS,
+        aspect, picture. Any disagreement sinks it; then the most agreements; then the closest picture."""
+        d = pics.get(t["id"])
+        c, _ = evaluate(m, t, d)
+        bad = sum(v[0] == "bad" for v in c.values())
+        ok = sum(v[0] == "ok" for v in c.values())
+        return (bad > 0, -ok, d is None or d < 0, d if d is not None and d >= 0 else 99)
+    it["twins"].sort(key=rank)
+    it["pic"] = pics.get(it["twins"][0]["id"])
+    if len(it["twins"]) > 1 and it["pic"] is None:
+        it.pop("checks", None)
+        it["verdict"] = "multi"
+        return
     it["checks"], it["verdict"] = evaluate(it.get("meta") or {}, it["twins"][0], it.get("pic"))
+
+
+def compare_all(it, mine=None, fetch=True):
+    """Picture distance from this file (mine: thumbnail bytes, else made from its path) to every same-named asset."""
+    try:
+        if mine is None:
+            mine, ct = thumb_bytes(it["path"])
+            if ct != "image/jpeg":
+                mine = None
+        h = dhash(mine) if mine else None
+    except Exception as e:
+        print(f"picture compare failed: {it['path']}: {e}", flush=True)
+        h = None
+    out = {}
+    for t in it["twins"][:MAX_TWINS]:
+        theirs = twin_thumb(t["id"], fetch)
+        if theirs is None:
+            continue
+        try:
+            out[t["id"]] = bin(h ^ dhash(theirs)).count("1") if h is not None else -1
+        except Exception:
+            out[t["id"]] = -1
+    return out
 
 
 def fetch_pictures(paths):
@@ -572,11 +620,11 @@ def fetch_pictures(paths):
         by = {it["path"]: it for it in state["items"]}
     for p in job_iter(paths, res, "compare"):
         it = by.get(p)
-        if not it or it.get("status") != "name" or len(it.get("twins", [])) != 1:
-            res["skipped"].append([p, "not a single filename match"])
+        if not it or it.get("status") != "name" or not it.get("twins"):
+            res["skipped"].append([p, "not a filename match"])
             continue
         try:
-            d = compare_picture(p, it["twins"][0]["id"])
+            d = compare_all(it)
             with state_lock:
                 check_item(it, d)
             res["done"] += 1
@@ -628,12 +676,50 @@ def check_stop():
         raise Stopped()
 
 
-def scan(root, excludes):
+def match_status(h, name, size, have, loose, names):
+    """(status, loose, twins) for one file's SHA-1 against an account's index.
+    h == "" is a quick check: filename + file size only, nothing read. A name + size match counts as in immich,
+    flagged loose (not byte-proven, so never recycled); same name with another size is a filename match."""
+    if h is None:
+        return "unreadable", False, []
+    if h == "":
+        twins = names.get(name.lower(), [])
+        if (name.lower(), size) in loose or any(t.get("size") == size for t in twins):
+            return "sha1", True, []
+        return ("name" if twins else "missing"), False, twins
+    if h in have:
+        return "sha1", False, []
+    if (name.lower(), size) in loose:
+        return "sha1", True, []
+    twins = names.get(name.lower(), [])
+    return ("name" if twins else "missing"), False, twins
+
+
+def quick_item(p, root, h, have, loose, names):
+    """A provisional result while the scan runs - no camera, source or decode check yet."""
     try:
-        set_progress(running=True, phase="Reading Immich checksums", done=0, total=0, root=root,
-                     error="", items=[], started=time.time(), finished=0, cancel=False)
+        st = os.stat(p)
+        size, mtime = st.st_size, st.st_mtime
+    except OSError:
+        size, mtime = 0, 0
+    name = os.path.basename(p)
+    rel = os.path.relpath(p, root)
+    status, by_size, twins = match_status(h, name, size, have, loose, names)
+    return {"path": p, "rel": rel, "name": name, "size": size, "mtime": mtime, "status": status, "twins": twins,
+            "kind": "video" if Path(p).suffix.lower() in VIDEO else "image", "camera": "",
+            "source": source_of(rel, "", ""), "meta": {}, "day": "", "damaged": False, "loose": by_size,
+            "protected": any(under(p, l) for l in LIBRARY_PATHS), "partial": True}
+
+
+def scan(root, excludes, quick=False):
+    try:
+        set_progress(running=True, complete=False, quick=quick, phase="Reading Immich checksums", done=0, total=0, root=root,
+                     error="", items=[], partial=[], cur="", bytes=0, started=time.time(), finished=0, cancel=False)
+        with state_lock:
+            known.clear()
         owner, email = account()
         have, loose = immich_index(owner)
+        set_progress(weak=bool(quick or loose))
         try:
             names = immich_names(owner)
         except Exception as e:  # never let the same-name check break a scan
@@ -646,18 +732,26 @@ def scan(root, excludes):
             files.append(f)
             if len(files) % 500 == 0:
                 check_stop()
-                set_progress(phase=f"Listing files ({len(files):,})")
-        set_progress(phase=f"SHA-1 ({len(have):,} assets in {email})", total=len(files), done=0)
+                set_progress(phase=f"Listing files ({len(files):,})", cur=os.path.dirname(f))
+        set_progress(phase=("Quick check (filename + size)" if quick else "Hashing files (SHA-1)"),
+                     total=len(files), done=0)
         hashes = {}
-        with ThreadPoolExecutor(max_workers=4) as ex:
-            for i, (p, h) in enumerate(zip(files, ex.map(lambda f: None if state.get("cancel") else sha1(f), files)), 1):
+        hash_fn = (lambda f: "") if quick else (lambda f: None if state.get("cancel") else sha1(f))
+        with ThreadPoolExecutor(max_workers=1 if quick else 4) as ex:
+            for i, (p, h) in enumerate(zip(files, ex.map(hash_fn, files)), 1):
                 hashes[p] = h
+                it = quick_item(p, root, h, have, loose, names)
+                with state_lock:
+                    state["partial"].append(it)
+                    state["bytes"] += it["size"]
+                    if h is not None:
+                        known[p] = h  # thumbnails of results so far; actions stay refused until the scan is done
                 if i % 25 == 0 or i == len(files):
-                    set_progress(done=i)
+                    set_progress(done=i, cur=p)
                     check_stop()
-        set_progress(phase="Reading camera EXIF", total=len(files), done=0)
+        set_progress(phase="Reading camera EXIF", total=len(files), done=0, cur="")
         cams = cameras(files)
-        todo = [p for p in files if hashes[p] and hashes[p] not in have]  # only files we might upload / upgrade
+        todo = [] if quick else [p for p in files if hashes[p] and hashes[p] not in have]  # only files we might upload / upgrade
         set_progress(phase="Checking files decode", total=len(todo), done=0)
         broken = set()
         with ThreadPoolExecutor(max_workers=4) as ex:
@@ -665,7 +759,7 @@ def scan(root, excludes):
                 if not ok:
                     broken.add(p)
                 if i % 10 == 0 or i == len(todo):
-                    set_progress(done=i)
+                    set_progress(done=i, cur=p)
                     check_stop()
         lib = any(under(root, l) or under(l, root) for l in LIBRARY_PATHS)
         items = []
@@ -676,13 +770,7 @@ def scan(root, excludes):
                 size, mtime = st.st_size, st.st_mtime
             except OSError:
                 size, mtime = 0, 0
-            status = "unreadable" if h is None else ("sha1" if h in have else "missing")
-            by_size = status == "missing" and (os.path.basename(p).lower(), size) in loose
-            if by_size:
-                status = "sha1"
-            twins = names.get(os.path.basename(p).lower(), []) if status == "missing" else []
-            if twins:
-                status = "name"
+            status, by_size, twins = match_status(h, os.path.basename(p), size, have, loose, names)
             items.append({"path": p, "rel": os.path.relpath(p, root), "name": os.path.basename(p),
                           "size": size, "mtime": mtime, "status": status,
                           "twins": twins,
@@ -695,20 +783,18 @@ def scan(root, excludes):
                           "protected": any(under(p, l) for l in LIBRARY_PATHS)})
         for it in items:
             if it["status"] == "name":
-                if len(it["twins"]) == 1:  # a picture check from an earlier fetch is reused from the cache
-                    d = compare_picture(it["path"], it["twins"][0]["id"], fetch=False)
-                    it["pic"] = d
-                check_item(it)
+                # picture checks from an earlier fetch are reused from the cache
+                check_item(it, compare_all(it, fetch=False) or None)
         with state_lock:
             known.clear()
-            known.update({p: h for p, h in hashes.items() if h})
+            known.update({p: h for p, h in hashes.items() if h is not None})
         set_progress(phase="Done" + (" - inside an immich library folder, delete disabled" if lib else ""),
-                     items=items, finished=time.time())
+                     items=items, partial=[], cur="", finished=time.time(), quick=quick)
     except Stopped:
-        set_progress(phase="Stopped", error="Scan stopped", items=[])
+        set_progress(phase="Stopped", error="Scan stopped", items=[], partial=[], cur="")
     except Exception as e:
         traceback.print_exc()
-        set_progress(phase="Failed", error=str(e))
+        set_progress(phase="Failed", error=str(e), partial=[], cur="")
     finally:
         set_progress(running=False)
 
@@ -718,11 +804,14 @@ def scan(root, excludes):
 # here when it's uploaded, and are checked against the scan's hash before they go on to immich.
 # Local items are never in `known`, so copy / move / recycle / delete refuse them by construction.
 
-LOCAL = "local:"
+LOCAL = "This computer: "
 
 
-def local_scan(folder, files):
-    folder = (folder or "Local folder").replace("/", "-").strip() or "Local folder"
+def _folder(f):
+    return (f or "Local folder").replace("/", "-").strip() or "Local folder"
+
+
+def local_index():
     owner, email = account()
     have, loose = immich_index(owner)
     try:
@@ -730,32 +819,134 @@ def local_scan(folder, files):
     except Exception as e:
         print(f"same-name lookup failed: {e}", flush=True)
         names = {}
+    return have, loose, names, email
+
+
+def local_item(folder, f, have, loose, names):
+    rel = str(f.get("rel", "")).strip("/")
+    name = os.path.basename(rel)
+    if not rel or Path(name).suffix.lower() not in MEDIA:
+        return None
+    h = str(f.get("sha1") or "").lower()
+    size, mtime = int(f.get("size") or 0), float(f.get("mtime") or 0)
+    status, by_size, twins = match_status(h, name, size, have, loose, names)
+    return {"path": f"{LOCAL}{folder}/{rel}", "rel": rel, "name": name, "size": size, "mtime": mtime,
+            "status": status, "twins": twins, "kind": "video" if Path(name).suffix.lower() in VIDEO else "image",
+            "camera": "", "source": source_of(rel, "", ""), "meta": {}, "day": "", "damaged": False,
+            "loose": by_size, "protected": True, "local": True, "sha1": h}
+
+
+LOCAL_RUN = {}  # the local scan in progress: token, folder, index
+LOCAL_STALE = 90  # seconds without a batch before a local scan counts as abandoned (tab closed)
+
+
+def local_start(folder, total, quick=False):
+    folder = _folder(folder)
+    have, loose, names, email = local_index()
+    token = uuid.uuid4().hex
+    with state_lock:
+        if state["running"] or job["running"]:
+            return {"error": "Wait for the scan / job to finish"}
+        LOCAL_RUN.clear()
+        LOCAL_RUN.update(token=token, folder=folder, idx=(have, loose, names))
+        known.clear()
+        state.update(complete=False, weak=bool(quick or loose), running=True, cancel=False, phase=("Quick check (filename + size)" if quick else "Hashing files (SHA-1)"), done=0, total=int(total or 0),
+                     root=f"{LOCAL}{folder}", error="", items=[], partial=[], cur="", account=email,
+                     owner=token, beat=time.time(), started=time.time(), finished=0, quick=bool(quick))
+    return {"token": token, "root": f"{LOCAL}{folder}", "weak": bool(quick or loose)}
+
+
+def local_batch(token, files, done, cur, nbytes=0):
+    with state_lock:
+        if not token or state.get("owner") != token:
+            return {"error": "This scan was stopped or taken over"}
+        have, loose, names = LOCAL_RUN["idx"]
+        folder = LOCAL_RUN["folder"]
+    new = [it for it in (local_item(folder, f, have, loose, names) for f in files) if it]
+    with state_lock:
+        state["partial"].extend(new)
+        state.update(done=int(done or 0), cur=str(cur or "")[:400], beat=time.time(), bytes=int(nbytes or 0))
+        stop = bool(state.get("cancel"))
+    return {"items": new, "cancel": stop}
+
+
+def local_end(token, cancel, keep=False):
+    """keep: the page that ran the scan was reloaded - keep what was matched so far as the results."""
+    with state_lock:
+        if not token or state.get("owner") != token:
+            return {"error": "This scan was stopped or taken over"}
+        items = state["partial"]
+        if keep:
+            n, total = len(items), state.get("total", 0)
+        if (cancel or state.get("cancel")) and not keep:
+            state.update(running=False, owner="", phase="Stopped", error="Scan stopped", items=[], partial=[], cur="")
+            LOCAL_RUN.clear()
+            return {"ok": True, "stopped": True}
+    for it in items:
+        check_item(it)
+    with state_lock:
+        state.update(running=False, owner="", phase="Done", items=items, partial=[], cur="", complete=not keep,
+                     done=len(items), total=len(items), finished=time.time())
+        LOCAL_RUN.clear()
+    if keep:
+        return {"ok": True, "kept": n, "total": total}
+    return {"ok": True}
+
+
+def local_stale():
+    """A local scan whose browser went away (tab closed, laptop asleep) must not block PhotoCopy for good."""
+    with state_lock:
+        if state.get("owner") and time.time() - state.get("beat", 0) > LOCAL_STALE:
+            state.update(running=False, owner="", phase="Stopped", error="Local scan abandoned - the browser stopped reporting",
+                         items=[], partial=[], cur="")
+            LOCAL_RUN.clear()
+
+
+def local_scan(folder, files):
+    """Whole list at once (account switch: re-match hashes the browser already has)."""
+    folder = _folder(folder)
+    have, loose, names, email = local_index()
+    quick = any(not f.get("sha1") for f in files)
     items = []
     for f in files:
-        rel = str(f.get("rel", "")).strip("/")
-        name = os.path.basename(rel)
-        if not rel or Path(name).suffix.lower() not in MEDIA:
-            continue
-        h = str(f.get("sha1") or "").lower()
-        size, mtime = int(f.get("size") or 0), float(f.get("mtime") or 0)
-        status = "sha1" if h in have else "missing"
-        by_size = status == "missing" and (name.lower(), size) in loose
-        if by_size:
-            status = "sha1"
-        twins = names.get(name.lower(), []) if status == "missing" else []
-        if twins:
-            status = "name"
-        items.append({"path": f"{LOCAL}{folder}/{rel}", "rel": rel, "name": name, "size": size, "mtime": mtime,
-                      "status": status, "twins": twins, "kind": "video" if Path(name).suffix.lower() in VIDEO else "image",
-                      "camera": "", "source": source_of(rel, "", ""), "meta": {}, "day": "", "damaged": False,
-                      "loose": by_size, "protected": True, "local": True, "sha1": h})
+        it = local_item(folder, f, have, loose, names)
+        if it:
+            items.append(it)
     for it in items:
         check_item(it)
     with state_lock:
         known.clear()
-    set_progress(running=False, phase="Done", error="", root=f"{LOCAL}{folder}", items=items, account=email,
+    set_progress(running=False, phase="Done", error="", root=f"{LOCAL}{folder}", items=items, account=email, complete=True,
+                 quick=quick, weak=bool(quick or loose),
                  done=len(items), total=len(items), started=time.time(), finished=time.time())
     return items
+
+
+def local_compare(p, data, w, h):
+    """A filename match from this computer: the browser sends its own thumbnail (and the picture's size),
+    PhotoCopy compares it with immich's thumbnail. Returns the item's new checks."""
+    with state_lock:
+        it = next((i for i in state["items"] if i["path"] == p and i.get("local")), None)
+    if not it or it.get("status") != "name" or not it.get("twins"):
+        return {"error": "not a filename match"}
+    d = compare_all(it, data)
+    with state_lock:
+        if w > 0 and h > 0:
+            it["meta"] = dict(it.get("meta") or {}, w=w, h=h)
+        check_item(it, d)
+        return {k: it.get(k) for k in ("pic", "pics", "twins", "checks", "verdict", "meta")}
+
+
+def compare_one(p):
+    """The viewer's Compare for a file on the NAS - answered straight away, not as a job."""
+    with state_lock:
+        it = next((i for i in state["items"] if i["path"] == p and not i.get("local")), None)
+    if not it or it.get("status") != "name" or not it.get("twins"):
+        return {"error": "not a filename match"}
+    d = compare_all(it)
+    with state_lock:
+        check_item(it, d)
+        return {k: it.get(k) for k in ("pic", "pics", "twins", "checks", "verdict", "meta")}
 
 
 def local_upload(p, stream, length):
@@ -779,7 +970,7 @@ def local_upload(p, stream, length):
                 h.update(blk)
                 out.write(blk)
                 left -= len(blk)
-        if left or h.hexdigest() != it["sha1"]:
+        if left or (it["sha1"] and h.hexdigest() != it["sha1"]):
             return {"error": "file changed since the scan - scan again"}
         os.utime(f, (it["mtime"], it["mtime"]))
         if not decodes(str(f)):
@@ -936,6 +1127,74 @@ PLACEHOLDER = ('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240"
                'font-size="22" fill="#aaa" text-anchor="middle">{}</text></svg>')
 
 
+PREVIEW_MAX = 1 << 30  # transcode at most 1 GB per preview
+
+def video_still(p):
+    """One frame of a video as JPEG bytes, or None."""
+    for ss in ("1", "0"):
+        r = subprocess.run(["ffmpeg", "-v", "error", "-ss", ss, "-i", p, "-frames:v", "1",
+                            "-vf", f"scale={THUMB * 2}:-2", "-f", "image2pipe", "-vcodec", "mjpeg", "-"],
+                           capture_output=True, timeout=60)
+        if r.returncode == 0 and len(r.stdout) > 500:
+            return r.stdout
+    return None
+
+def video_preview(p, out):
+    """Transcode a video the browser can't play (3GP, AVI, MTS...) to a small H.264 MP4. True if it worked."""
+    tmp = str(out) + ".part"
+    r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", p, "-map", "0:v:0", "-map", "0:a:0?",
+                        "-vf", "scale='min(1280,iw)':-2", "-c:v", "libx264", "-preset", "veryfast", "-crf", "24",
+                        "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", "-f", "mp4", tmp],
+                       capture_output=True, timeout=1800)
+    if r.returncode == 0 and os.path.getsize(tmp) > 1000:
+        os.replace(tmp, out)
+        return True
+    print(f"preview failed: {p}: {r.stderr.decode(errors='replace')[-300:]}", flush=True)
+    try:
+        os.remove(tmp)
+    except OSError:
+        pass
+    return False
+
+def nas_preview(p):
+    """Cached browser-playable copy of a video on the NAS - path of the MP4, or None."""
+    st = os.stat(p)
+    if st.st_size > PREVIEW_MAX:
+        return None
+    key = hashlib.sha1(f"{p}|{st.st_mtime_ns}|{st.st_size}".encode()).hexdigest()
+    out = CACHE / "preview" / (key + ".mp4")
+    if out.exists():
+        return out
+    out.parent.mkdir(parents=True, exist_ok=True)
+    return out if video_preview(p, out) else None
+
+def local_media(stream, length, ext, what):
+    """A file sent from this computer -> still (JPEG bytes) or preview (MP4 bytes); nothing is kept."""
+    if ext not in VIDEO or length <= 0 or length > PREVIEW_MAX:
+        stream.read(length)
+        return None
+    d = CACHE / "local" / "media"
+    d.mkdir(parents=True, exist_ok=True)
+    src = d / (uuid.uuid4().hex + ext)
+    out = src.with_suffix(".mp4.out")
+    try:
+        with open(src, "wb") as f:
+            left = length
+            while left:
+                b = stream.read(min(left, 1 << 20))
+                if not b:
+                    return None
+                f.write(b); left -= len(b)
+        if what == "still":
+            return video_still(str(src))
+        return out.read_bytes() if video_preview(str(src), out) else None
+    finally:
+        for x in (src, out):
+            try:
+                os.remove(x)
+            except OSError:
+                pass
+
 def thumb_bytes(p):
     st = os.stat(p)
     key = hashlib.sha1(f"{p}|{st.st_mtime_ns}|{st.st_size}".encode()).hexdigest()
@@ -945,13 +1204,9 @@ def thumb_bytes(p):
     ext = Path(p).suffix.lower()
     src = None
     if ext in VIDEO:
-        for ss in ("1", "0"):
-            r = subprocess.run(["ffmpeg", "-v", "error", "-ss", ss, "-i", p, "-frames:v", "1",
-                                "-vf", f"scale={THUMB}:-2", "-f", "image2pipe", "-vcodec", "mjpeg", "-"],
-                               capture_output=True, timeout=60)
-            if r.returncode == 0 and len(r.stdout) > 500:
-                src = io.BytesIO(r.stdout)
-                break
+        b = video_still(p)
+        if b:
+            src = io.BytesIO(b)
     if src is None and (ext in RAW or ext in VIDEO):
         for tag in ("-PreviewImage", "-JpgFromRaw", "-ThumbnailImage"):
             r = subprocess.run(["exiftool", "-b", tag, p], capture_output=True)
@@ -1323,10 +1578,15 @@ class H(BaseHTTPRequestHandler):
                 j["next"] = len(job["log"])
             return self.send(200, j)
         if u.path == "/api/status":
+            local_stale()
+            since = int(q.get("since", ["0"])[0] or 0)
             with state_lock:
-                s = dict(state)
-            if s["running"]:
-                s["items"] = []
+                s = {k: v for k, v in state.items() if k not in ("partial", "owner", "items")}
+                if state["running"]:
+                    s["items"], s["partial_n"] = state["partial"][since:], len(state["partial"])
+                    s["local"] = bool(state.get("owner"))
+                else:
+                    s["items"] = state["items"]
             ks = key_state.get(ACTIVE)
             if ACTIVE and (not ks or (not ks["ok"] and time.time() - ks["at"] > 30)):
                 check_key(ACTIVE)  # e.g. Immich was still starting when PhotoCopy came up
@@ -1337,12 +1597,20 @@ class H(BaseHTTPRequestHandler):
                               "upload": n not in NO_UPLOAD, "active": n == ACTIVE} for n in KEYS]
             return self.send(200, s)
         if u.path == "/twin":  # immich's thumbnail - only once Upgrade has fetched it, never fetched here
-            data = twin_thumb(q.get("id", [""])[0], fetch=False)
+            aid = q.get("id", [""])[0]
+            # big: immich's preview for the A/B view - fetched only once Compare has fetched the thumbnail
+            if q.get("big") and twin_thumb(aid, fetch=False) is not None:
+                try:
+                    data = twin_thumb(aid, size="preview")
+                except Exception:
+                    data = twin_thumb(aid, fetch=False)
+            else:
+                data = twin_thumb(aid, fetch=False)
             if data is None:
                 return self.send(404, {"error": "not fetched"})
             ct = "image/webp" if data[8:12] == b"WEBP" else "image/jpeg"
             return self.send(200, data, ct)
-        if u.path in ("/thumb", "/file"):
+        if u.path in ("/thumb", "/file", "/preview"):
             p = q.get("p", [""])[0]
             with state_lock:
                 ok = p in known
@@ -1351,6 +1619,11 @@ class H(BaseHTTPRequestHandler):
             if u.path == "/thumb":
                 data, ct = thumb_bytes(p)
                 return self.send(200, data, ct)
+            if u.path == "/preview":  # a video the browser couldn't play, as H.264 MP4
+                out = nas_preview(p) if Path(p).suffix.lower() in VIDEO else None
+                if out is None:
+                    return self.send(415, {"error": "couldn't make a preview"})
+                return self.send_file(str(out), "video/mp4")
             ext = Path(p).suffix.lower()
             if ext in RAW:
                 data, ct = thumb_bytes(p)
@@ -1386,6 +1659,28 @@ class H(BaseHTTPRequestHandler):
         global ACTIVE
         n = int(self.headers.get("Content-Length", 0))
         u = urlparse(self.path)
+        if u.path == "/api/compare1":  # one NAS file, for the viewer
+            self.rfile.read(n)
+            try:
+                return self.send(200, compare_one(parse_qs(u.query).get("p", [""])[0]))
+            except Exception as e:
+                return self.send(200, {"error": str(e)})
+        if u.path == "/api/local/compare":  # the browser's thumbnail of a local file
+            q = parse_qs(u.query)
+            data = self.rfile.read(n) if 0 < n < 8 << 20 else b""
+            if not data:
+                return self.send(400, {"error": "no thumbnail"})
+            try:
+                r = local_compare(q.get("p", [""])[0], data, int(q.get("w", ["0"])[0] or 0), int(q.get("h", ["0"])[0] or 0))
+            except Exception as e:
+                return self.send(200, {"error": str(e)})
+            return self.send(200, r)
+        if u.path in ("/api/local/still", "/api/local/preview"):  # raw file bytes from this computer
+            ext = Path(parse_qs(u.query).get("p", [""])[0]).suffix.lower()
+            data = local_media(self.rfile, n, ext, "still" if u.path.endswith("still") else "preview")
+            if data is None:
+                return self.send(415, {"error": "couldn't make a preview"})
+            return self.send(200, data, "image/jpeg" if u.path.endswith("still") else "video/mp4")
         if u.path == "/api/local/upload":  # raw file bytes, not JSON
             if not can_upload():
                 self.rfile.read(n)
@@ -1445,7 +1740,7 @@ class H(BaseHTTPRequestHandler):
                     return self.send(409, {"error": f"Wait for the {job['kind']} job to finish"})
                 state["running"] = True
             ex = [e.strip() for e in body.get("excludes", []) if e.strip()]
-            threading.Thread(target=scan, args=(root, ex), daemon=True).start()
+            threading.Thread(target=scan, args=(root, ex, bool(body.get("quick"))), daemon=True).start()
             return self.send(200, {"ok": True})
         if u.path == "/api/local":
             with state_lock:
@@ -1457,6 +1752,19 @@ class H(BaseHTTPRequestHandler):
                 traceback.print_exc()
                 return self.send(500, {"error": str(e)})
             return self.send(200, {"ok": True})
+        if u.path == "/api/local/start":
+            try:
+                r = local_start(body.get("folder", ""), body.get("total", 0), bool(body.get("quick")))
+            except Exception as e:
+                traceback.print_exc()
+                return self.send(500, {"error": str(e)})
+            return self.send(409 if r.get("error") else 200, r)
+        if u.path == "/api/local/batch":
+            r = local_batch(body.get("token", ""), body.get("files") or [], body.get("done", 0), body.get("cur", ""), body.get("bytes", 0))
+            return self.send(409 if r.get("error") else 200, r)
+        if u.path == "/api/local/end":
+            r = local_end(body.get("token", ""), bool(body.get("cancel")), bool(body.get("keep")))
+            return self.send(409 if r.get("error") else 200, r)
         if u.path == "/api/local/finish":
             return self.send(200, local_finish(body.get("created") or [], body.get("done") or [],
                                                body.get("descriptor", ""), bool(body.get("albums"))))
