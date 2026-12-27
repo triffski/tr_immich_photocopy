@@ -518,7 +518,7 @@ def dhash(data):
     im = Image.open(io.BytesIO(data))
     im.draft("L", (64, 64))
     im = ImageOps.exif_transpose(im).convert("L").resize((9, 8), Image.LANCZOS)
-    px = list(im.getdata())
+    px = list(im.tobytes())  # 8-bit grey: one byte per pixel (getdata is deprecated in Pillow 13)
     return sum(1 << i for i in range(64) if px[(i // 8) * 9 + i % 8] > px[(i // 8) * 9 + i % 8 + 1])
 
 
